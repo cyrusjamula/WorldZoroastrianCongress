@@ -138,7 +138,8 @@ public sealed class CoverageGateTests : IDisposable
 
         // Verify the inventory guard rejects the extra module before a dictionary lookup can fail.
         using var document = JsonDocument.Parse(report.ToJsonString());
-        Assert.Throws<InvalidOperationException>(() => Program.Verify(root, document.RootElement));
+        var error = Assert.Throws<InvalidDataException>(() => Program.Verify(root, document.RootElement));
+        Assert.Equal("Report modules do not match production projects.", error.Message);
         Assert.Equal(1, Run());
     }
 
@@ -192,6 +193,9 @@ public sealed class CoverageGateTests : IDisposable
         Assert.Equal(0, Run());
         Directory.Delete(Path.Combine(root, "src", "Sample"), true);
         report.Clear();
+        using var document = JsonDocument.Parse(report.ToJsonString());
+        var error = Assert.Throws<InvalidDataException>(() => Program.Verify(root, document.RootElement));
+        Assert.Equal("No production projects found under src.", error.Message);
         Assert.Equal(1, Run());
     }
 
