@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Wzc.CoverageGate;
 using Xunit;
@@ -113,13 +114,31 @@ public sealed class CoverageGateTests : IDisposable
     }
 
     [Fact]
-    public void RejectsMissingOrUnexpectedModulesAndEmptyBranchDenominator()
+    public void RejectsEmptyBranchDenominator()
     {
         Branches.Clear();
         Assert.Equal(1, Run());
+    }
+
+    [Fact]
+    public void RejectsMissingModuleWhenAnotherModuleIsValid()
+    {
+        AddModule("Second", 20);
+        Assert.Equal(0, Run());
         report.Remove("Sample.dll");
         Assert.Equal(1, Run());
-        report["Unknown.dll"] = new JsonObject();
+    }
+
+    [Fact]
+    public void RejectsExtraMeasuredModuleWithAllExpectedModulesPresent()
+    {
+        AddModule("Extra", 20);
+        Assert.Equal(0, Run());
+        File.Delete(Path.Combine(root, "src", "Extra", "Extra.csproj"));
+
+        // Verify the inventory guard rejects the extra module before a dictionary lookup can fail.
+        using var document = JsonDocument.Parse(report.ToJsonString());
+        Assert.Throws<InvalidOperationException>(() => Program.Verify(root, document.RootElement));
         Assert.Equal(1, Run());
     }
 
@@ -143,7 +162,7 @@ public sealed class CoverageGateTests : IDisposable
     }
 
     [Fact]
-    public void RejectsEmptyProjectOrMalformedCliInput()
+    public void RejectsMalformedCliInput()
     {
         Assert.Equal(1, Program.Main([]));
         Assert.Equal(1, Program.Main([root, root]));
@@ -156,10 +175,23 @@ public sealed class CoverageGateTests : IDisposable
         Assert.Equal(1, Program.Main([root, reportPath]));
         File.WriteAllText(reportPath, "[]");
         Assert.Equal(1, Program.Main([root, reportPath]));
+    }
+
+    [Fact]
+    public void RejectsProjectWithoutSourceDocuments()
+    {
+        Assert.Equal(0, Run());
         File.Delete(Path.Combine(root, "src", "Sample", "Example.cs"));
         report["Sample.dll"] = new JsonObject();
         Assert.Equal(1, Run());
-        File.Delete(Path.Combine(root, "src", "Sample", "Sample.csproj"));
+    }
+
+    [Fact]
+    public void RejectsEmptyProjectInventoryEvenWhenReportMatches()
+    {
+        Assert.Equal(0, Run());
+        Directory.Delete(Path.Combine(root, "src", "Sample"), true);
+        report.Clear();
         Assert.Equal(1, Run());
     }
 
