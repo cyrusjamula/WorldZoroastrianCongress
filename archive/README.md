@@ -10,4 +10,22 @@ This initial [English catalogue](congresses.v1.json) records edition, starting y
 - The [Singapore organiser](https://wzcsg26.com/) identifies edition 13. Its [schedule](https://wzcsg26.com/program-schedule/) describes planned sessions. It cannot establish attendance or that every session occurred.
 - Programme links for editions 1–12 and verified individual recordings for all editions remain outstanding in this seed. See [research leads](../docs/source-register.md).
 
-Run the standard solution tests. The seed test checks the ordered edition/year baseline and public references. This is a fixture for #2. The production schema, claim history, unpublished-content filtering and shared query index remain in progress. Keep restricted notes and attendee data outside this repository.
+## Version 1 data contract
+
+Use CongressIndex.Read on congresses.v1.json and CongressIndex.Search on its output. The [public snapshot](public.v1.json) is the expected shared web/API projection. Neither consumer should read raw authoring data. No service is deployed here.
+
+The strict .NET record definitions in [CongressIndex.cs](../src/Wzc.Foundation/CongressIndex.cs) define the JSON schema using camelCase field names. Required arrays include sources, congresses, resources, details and corrections. Assign immutable nonblank ordinal IDs unique across collections. Each congress cites one or more distinct source IDs. Each resource references a congress and one source. Sources carry attribution, checked date, access, link health and rights. Only public HTTPS page-found links without credentials and with link-only rights qualify for display. Recheck links before updating checkedOn.
+
+| Detail kind | Allowed parent |
+| --- | --- |
+| session, resolution, organization | congress |
+| speaker, question | session |
+| topic | congress or session |
+| answer | question |
+| claim | congress, resource or non-claim detail |
+
+Each detail has id, kind, parentId, text, sourceId, evidence and publication. Use fact for sourced statements, editorial for interpretation and unverified for material withheld from display. Only published, sourced congresses and eligible published descendants appear. A speaker record identifies a session appearance. Use only cleared public material. Keep private drafts and attendee data outside Git.
+
+For corrections append id, targetId, date (ISO calendar day), note, sourceId and publication. Keep the target ID stable. Record an attributed explanation without repeating sensitive or withdrawn text. Only visible targets and eligible citations can expose a published correction.
+
+Regenerate the snapshot by serializing CongressIndex.Read output with System.Text.Json using default property names and indentation. Run the solution tests to compare the parsed JSON with the stored snapshot. Review both changes together. Tests use synthetic Q&A, speaker and correction fixtures only. The Singapore migration panel is listed as scheduled, based on the organiser's programme.

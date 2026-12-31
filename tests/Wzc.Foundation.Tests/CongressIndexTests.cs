@@ -19,7 +19,7 @@ public sealed class CongressIndexTests
         Assert.Equal("program", Assert.Single(result[^1].Resources).Kind);
         Assert.Equal("video-index", Assert.Single(result[9].Resources).Kind);
         Assert.Equal(2, result[1].Citations.Count);
-        foreach (string key in new[] { "sources", "congresses", "resources" })
+        foreach (string key in new[] { "sources", "congresses", "resources", "details" })
         {
             seed[key] = new JsonArray(seed[key]!.AsArray().Reverse().Select(x => x!.DeepClone()).ToArray());
         }
@@ -60,6 +60,7 @@ public sealed class CongressIndexTests
     [InlineData("congresses", "edition", "2")]
     [InlineData("congresses", "city", "\" \"")]
     [InlineData("congresses", "precision", "\"day\"")]
+    [InlineData("congresses", "sourceIds", "[\"fezana-history\",\"fezana-history\"]")]
     [InlineData("congresses", "sourceIds", "[]")]
     [InlineData("congresses", "sourceIds", "[\"unknown\"]")]
     [InlineData("resources", "sourceId", "\"unknown\"")]
@@ -72,6 +73,8 @@ public sealed class CongressIndexTests
     }
 
     [Theory]
+    [InlineData("details")]
+    [InlineData("corrections")]
     [InlineData("sources")]
     [InlineData("resources")]
     [InlineData("congresses")]
@@ -105,7 +108,7 @@ public sealed class CongressIndexTests
     [InlineData("resources")]
     public void RejectsNullElementsBeforeIndexing(string collection)
     {
-        var seed = Seed();
+        var seed = History();
         seed[collection]![0] = null;
         Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
     }
@@ -147,5 +150,111 @@ public sealed class CongressIndexTests
         Assert.Equal(11, result.Count);
         Assert.Equal(3, result[0].Edition);
         Assert.Empty(result.Single(x => x.Edition == 10).Resources);
+    }
+
+    [Fact]
+    public void SnapshotMatchesPublicIndex()
+    {
+        var entries = CongressIndex.Read(Seed().ToJsonString());
+        var snapshot = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")));
+        Assert.True(JsonNode.DeepEquals(snapshot, JsonSerializer.SerializeToNode(entries)));
+        Assert.Equal(13, Assert.Single(CongressIndex.Search(entries, "DIASPORA")).Edition);
+        Assert.Single(Assert.Single(CongressIndex.Search(entries, "Dubai")).Citations);
+        Assert.Empty(CongressIndex.Search(entries, "unlisted"));
+    }
+
+    private static JsonNode History()
+    {
+        var seed = Seed();
+        var details = seed["details"]!.AsArray();
+        foreach (var (id, kind, parent) in new[]
+        {
+            ("a", "answer", "q"),
+            ("q", "question", "session-east"),
+            ("s", "speaker", "session-east"),
+            ("r", "resolution", "wzc-13"),
+        })
+        {
+            var row = details[0]!.DeepClone();
+            row["id"] = id;
+            row["kind"] = kind;
+            row["parentId"] = parent;
+            details.Add(row);
+        }
+
+        seed["corrections"]!.AsArray().Add(JsonNode.Parse("""
+            {"id":"fix","targetId":"a","date":"2026-12-31","note":"Fixture clarification","sourceId":"gczt-list","publication":"published"}
+            """));
+        return seed;
+    }
+
+    [Fact]
+    public void ResolvesOutOfOrderRelationsAndProtectsHistory()
+    {
+        var seed = History();
+        CongressIndex.Entry Last() => CongressIndex.Read(seed.ToJsonString())[^1];
+        Assert.Equal(8, Last().Details.Count);
+        Assert.Equal("fix", Assert.Single(Last().Corrections).Id);
+        seed["corrections"]![0]!["publication"] = "draft";
+        Assert.Empty(Last().Corrections);
+        seed["corrections"]![0]!["publication"] = "published";
+        seed["sources"]![1]!["access"] = "private";
+        Assert.Empty(Last().Corrections);
+        seed["sources"]![1]!["access"] = "public";
+        seed["details"]![0]!["publication"] = "draft";
+        Assert.Empty(Last().Corrections);
+        Assert.Equal(2, Last().Details.Count);
+        seed["details"]![0]!["publication"] = "published";
+        seed["details"]![0]!["evidence"] = "unverified";
+        Assert.Equal(2, Last().Details.Count);
+        seed["details"]![0]!["evidence"] = "fact";
+        seed["sources"]![3]!["access"] = "private";
+        Assert.Single(Last().Details);
+    }
+
+    [Theory]
+    [InlineData("details", "id", " ")]
+    [InlineData("details", "id", "wzc-01")]
+    [InlineData("details", "kind", "other")]
+    [InlineData("details", "text", " ")]
+    [InlineData("details", "sourceId", "missing")]
+    [InlineData("details", "parentId", "q")]
+    [InlineData("details", "evidence", "guess")]
+    [InlineData("details", "evidence", "")]
+    [InlineData("resources", "kind", " ")]
+    [InlineData("sources", "checkedOn", "0001-01-01")]
+    [InlineData("corrections", "date", "0001-01-01")]
+    [InlineData("corrections", "targetId", "missing")]
+    [InlineData("corrections", "sourceId", "missing")]
+    [InlineData("corrections", "note", " ")]
+    public void RejectsInvalidMetadata(string collection, string field, string value)
+    {
+        var seed = History();
+        seed[collection]![0]![field] = value;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Theory]
+    [InlineData(1, "wzc-13")]
+    [InlineData(2, "q")]
+    public void PermitsOtherValidParents(int index, string parent)
+    {
+        var seed = History();
+        seed["details"]![index]!["parentId"] = parent;
+        Assert.Equal(8, CongressIndex.Read(seed.ToJsonString())[^1].Details.Count);
+    }
+
+    [Theory]
+    [InlineData(1, "q")]
+    [InlineData(2, "claim-east")]
+    [InlineData(2, "missing")]
+    [InlineData(4, "wzc-13")]
+    [InlineData(5, "wzc-13")]
+    [InlineData(6, "wzc-13")]
+    public void RejectsInvalidParents(int index, string parent)
+    {
+        var seed = History();
+        seed["details"]![index]!["parentId"] = parent;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
     }
 }

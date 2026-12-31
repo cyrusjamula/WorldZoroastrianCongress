@@ -223,5 +223,43 @@
       "publication": "published"
     }
   ],
-  "corrections": []
+  "corrections": [],
+  "details": [
+    {
+      "id": "session-east",
+      "kind": "session",
+      "parentId": "wzc-13",
+      "text": "Scheduled panel on Zoroastrian migration to East and Southeast Asia",
+      "sourceId": "singapore-program",
+      "evidence": "fact",
+      "publication": "published"
+    },
+    {
+      "id": "topic-east",
+      "kind": "topic",
+      "parentId": "session-east",
+      "text": "Diaspora history",
+      "sourceId": "singapore-program",
+      "evidence": "editorial",
+      "publication": "published"
+    },
+    {
+      "id": "claim-east",
+      "kind": "claim",
+      "parentId": "session-east",
+      "text": "The programme lists this panel for 28 December 2026.",
+      "sourceId": "singapore-program",
+      "evidence": "fact",
+      "publication": "published"
+    },
+    {
+      "id": "org-pzas",
+      "kind": "organization",
+      "parentId": "wzc-13",
+      "text": "Parsi Zoroastrian Association of Southeast Asia",
+      "sourceId": "singapore-host",
+      "evidence": "fact",
+      "publication": "published"
+    }
+  ]
 }
