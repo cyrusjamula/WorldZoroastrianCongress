@@ -18,6 +18,11 @@ public static class Program
             using var report = JsonDocument.Parse(File.ReadAllText(args[1]));
             return Verify(Path.GetFullPath(args[0]), report.RootElement) ? 0 : 1;
         }
+        catch (InvalidDataException error)
+        {
+            Console.Error.WriteLine($"Coverage rejected: {error.Message}");
+            return 1;
+        }
         catch (Exception error) when (error is IOException or JsonException or InvalidOperationException or ArgumentException or FormatException or OverflowException or KeyNotFoundException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"Coverage rejected: {error.GetType().Name}");
@@ -34,8 +39,8 @@ public static class Program
                         .Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
                     .ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         var modules = Object(report);
-        Require(projects.Count > 0);
-        Require(projects.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(modules.Keys));
+        Require(projects.Count > 0, "No production projects found under src.");
+        Require(projects.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(modules.Keys), "Report modules do not match production projects.");
 
         var passed = true;
         var totals = new Counts();
@@ -44,8 +49,8 @@ public static class Program
             var documents = Object(module.Value);
             var expected = projects[module.Key];
             var actual = documents.Keys.ToDictionary(path => Path.GetFullPath(path, root), path => path, StringComparer.Ordinal);
-            Require(expected.Count > 0);
-            Require(expected.SetEquals(actual.Keys));
+            Require(expected.Count > 0, "A production project has no C# source files.");
+            Require(expected.SetEquals(actual.Keys), "Report documents do not match project source files.");
 
             var counts = new Counts();
             foreach (var file in documents.Values)
@@ -53,7 +58,7 @@ public static class Program
                 counts += Measure(file);
             }
 
-            Require(counts.Branches > 0);
+            Require(counts.Branches > 0, "A module has no measured branches.");
             passed &= Report(module.Key, counts);
             totals += counts;
         }
@@ -76,8 +81,8 @@ public static class Program
                 {
                     int number = int.Parse(line.Key, NumberStyles.None, CultureInfo.InvariantCulture);
                     int hits = line.Value.GetInt32();
-                    Require(number > 0);
-                    Require(hits >= 0);
+                    Require(number > 0, "A source line number is not positive.");
+                    Require(hits >= 0, "A line hit count is negative.");
                     lines[number] = Math.Max(lines.GetValueOrDefault(number), hits);
                 }
 
@@ -87,19 +92,19 @@ public static class Program
                     int Field(string name)
                     {
                         int value = fields[name].GetInt32();
-                        Require(value >= 0);
+                        Require(value >= 0, "A branch field is negative.");
                         return value;
                     }
 
                     int number = Field("Line");
-                    Require(number > 0);
+                    Require(number > 0, "A branch line number is not positive.");
                     var key = (type.Key, method.Key, number, Field("Offset"), Field("EndOffset"), Field("Path"), Field("Ordinal"));
-                    Require(branches.TryAdd(key, Field("Hits")));
+                    Require(branches.TryAdd(key, Field("Hits")), "Duplicate branch identity in a source document.");
                 }
             }
         }
 
-        Require(lines.Count > 0);
+        Require(lines.Count > 0, "A source document has no measured lines.");
         return new Counts(lines.Values.Count(hits => hits > 0), lines.Count,
             branches.Values.Count(hits => hits > 0), branches.Count);
     }
@@ -111,11 +116,11 @@ public static class Program
             (long)value.CoveredBranches * 100 >= 95L * value.Branches;
     }
 
-    private static void Require(bool condition)
+    private static void Require(bool condition, string reason)
     {
         if (!condition)
         {
-            throw new InvalidOperationException("Coverage inventory or count is invalid.");
+            throw new InvalidDataException(reason);
         }
     }
 
