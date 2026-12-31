@@ -20,6 +20,8 @@ python3 eng/check_coverage.py artifacts/coverage/coverage.json
 
 Use a clean checkout and a fresh report directory; never reuse stale output. Coverage checks exact module/source inventory, integer ratios per component and weighted totals, rejecting missing and branchless reports. No blanket production source exclusions. Coverlet also gates individual assemblies. Update the gate explicitly for additional project kinds (Razor-generated source, multi-targeting, multiple test suites or branchless libraries); do not fabricate denominators. NuGet is restricted to nuget.org, centrally pinned exact direct versions, and transitive auditing. Transitive lockfiles are not yet established: generate/review lockfiles from successful restore and switch to locked restore before final acceptance; never author guessed hashes.
 
+The bootstrap hosted build exposed SDK Source Link's rejection of this repository's SHA-256 (64-character) object IDs. Only Source Link URL generation is disabled; deterministic compilation, portable debug information, analyzers, coverage and exact full Git SHA evidence remain enabled. Re-enable Source Link after verified SDK compatibility; never truncate a commit ID or claim PDB source URLs exist.
+
 ## Solution boundaries
 
 - Wzc.Foundation: BCL-only cross-cutting telemetry contracts, no domain model or runtime hosting.
