@@ -97,4 +97,4 @@ jobs:
           build-mode: manual
       - run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
       - run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
-      - uses: github/codeql-action/analyze@8aad20d150bbac5944a9f9d289da16a4b0d87c1e
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
