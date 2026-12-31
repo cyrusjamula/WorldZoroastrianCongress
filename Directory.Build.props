@@ -10,6 +10,8 @@
     <!-- SDK Source Link rejects this repository's 64-character Git object IDs. Exact revision is independently verified in CI. -->
     <EnableSourceLink>false</EnableSourceLink>
     <Version>0.1.0</Version>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>

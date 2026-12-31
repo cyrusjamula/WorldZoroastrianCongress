@@ -9,7 +9,7 @@ public sealed class ArchiveTelemetryTests
     [Theory]
     [InlineData(ArchiveOperation.Validation, "archive.validate")]
     [InlineData(ArchiveOperation.Retrieval, "archive.retrieve")]
-    public void Start_UsesOnlyBoundedOperationNames(ArchiveOperation operation, string expected)
+    public void StartUsesOnlyBoundedOperationNames(ArchiveOperation operation, string expected)
     {
         using var listener = new ActivityListener
         {
@@ -27,7 +27,7 @@ public sealed class ArchiveTelemetryTests
     }
 
     [Fact]
-    public void Start_WithoutListener_DoesNotRequireAnExporter()
+    public void StartWithoutListenerDoesNotRequireAnExporter()
     {
         using var activity = ArchiveTelemetry.Start(ArchiveOperation.Validation);
         Assert.Null(activity);
@@ -36,7 +36,7 @@ public sealed class ArchiveTelemetryTests
     [Theory]
     [InlineData(ArchiveOperation.Validation, true, "archive.validate", "success")]
     [InlineData(ArchiveOperation.Retrieval, false, "archive.retrieve", "failure")]
-    public void RecordOutcome_EmitsOnlyBoundedTags(
+    public void RecordOutcomeEmitsOnlyBoundedTags(
         ArchiveOperation operation, bool succeeded, string expectedName, string expectedOutcome)
     {
         using var listener = new MeterListener();
@@ -67,7 +67,7 @@ public sealed class ArchiveTelemetryTests
     }
 
     [Fact]
-    public void UnknownOperations_AreRejectedBeforeEmission()
+    public void UnknownOperationsAreRejectedBeforeEmission()
     {
         const ArchiveOperation unknown = (ArchiveOperation)999;
         Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveTelemetry.Start(unknown));
