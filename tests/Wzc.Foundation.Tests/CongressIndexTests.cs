@@ -27,10 +27,18 @@ public sealed class CongressIndexTests
         Assert.Equal(JsonSerializer.Serialize(result), JsonSerializer.Serialize(CongressIndex.Read(seed.ToJsonString())));
     }
 
+    [Fact]
+    public void RejectsDuplicateVersionInOtherwiseValidCatalogue()
+    {
+        string valid = Seed().ToJsonString();
+        Assert.Equal(13, CongressIndex.Read(valid).Count);
+        string duplicate = valid.Insert(1, "\"version\":1,");
+        Assert.Throws<JsonException>(() => CongressIndex.Read(duplicate));
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("{}")]
-    [InlineData("{\"version\":1,\"version\":2}")]
     public void RejectsMalformedCatalogue(string json) =>
         Assert.Throws<JsonException>(() => CongressIndex.Read(json));
 
