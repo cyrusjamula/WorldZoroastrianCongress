@@ -71,7 +71,9 @@ jobs:
             'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz' -o "$archive"
           printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
-          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts=HEAD .
+          # Show merge patches against parent one while traversing every parent.
+          # --first-parent alone would skip commits on merged branches.
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts='--diff-merges=first-parent HEAD' .
   codeql:
     name: codeql
     runs-on: ubuntu-24.04
