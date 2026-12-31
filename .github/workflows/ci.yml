@@ -1,0 +1,100 @@
+name: Engineering CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    name: build-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - name: Verify source revision and SDK
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(dotnet --version)" = "10.0.405"
+          echo "Tested revision: $EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore and audit direct and transitive dependencies
+        run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
+      - name: Release build
+        run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
+      - name: Verify formatting
+        run: dotnet format WorldZoroastrianCongress.slnx --verify-no-changes --no-restore
+      - name: Test and collect actual instrumented coverage
+        run: |
+          mkdir -p "$RUNNER_TEMP/wzc-coverage"
+          dotnet test WorldZoroastrianCongress.slnx -c Release --no-build --no-restore \
+            -p:CollectCoverage=true -p:CoverletOutput="$RUNNER_TEMP/wzc-coverage/" \
+            -p:CoverletOutputFormat=json -p:Threshold=95 -p:ThresholdStat=minimum
+      - name: Exact source inventory and aggregate gate
+        run: |
+          set -o pipefail
+          dotnet run --project src/Wzc.CoverageGate -c Release --no-build --no-restore -- "$GITHUB_WORKSPACE" "$RUNNER_TEMP/wzc-coverage/coverage.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$EXPECTED_SHA" > "$RUNNER_TEMP/wzc-coverage/tested-sha.txt"
+      - name: Upload coverage evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: coverage-evidence
+          path: ${{ runner.temp }}/wzc-coverage/
+          if-no-files-found: error
+          retention-days: 7
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan full candidate ancestry with digest-pinned Gitleaks CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --is-shallow-repository)" = false
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz' -o "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          # Show merge patches against parent one while traversing every parent.
+          # --first-parent alone would skip commits on merged branches.
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts='--diff-merges=first-parent HEAD' .
+  codeql:
+    name: codeql
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - uses: github/codeql-action/init@8aad20d150bbac5944a9f9d289da16a4b0d87c1e
+        with:
+          languages: csharp
+          build-mode: manual
+      - run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
+      - run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
+      - uses: github/codeql-action/analyze@8aad20d150bbac5944a9f9d289da16a4b0d87c1e

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Wzc.Foundation/Wzc.Foundation.csproj" />
+    <Project Path="src/Wzc.CoverageGate/Wzc.CoverageGate.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Wzc.Foundation.Tests/Wzc.Foundation.Tests.csproj" />
+  </Folder>
+</Solution>
