@@ -65,6 +65,11 @@ public static class CongressIndex
                 throw new JsonException("Invalid congress metadata.");
             }
 
+            if (item.SourceIds.Distinct(StringComparer.Ordinal).Count() != item.SourceIds.Length)
+            {
+                throw new JsonException("Repeated citation.");
+            }
+
             foreach (string id in item.SourceIds)
             {
                 if (string.IsNullOrWhiteSpace(id) || !sources.ContainsKey(id))
@@ -79,8 +84,22 @@ public static class CongressIndex
             throw new JsonException("Version 1 requires editions 1 through 13.");
         }
 
+        int[] openingYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
+        foreach (var item in editions.Values)
+        {
+            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != openingYears[item.Edition - 1])
+            {
+                throw new JsonException("Edition identifier or opening year conflicts with the v1 chronology.");
+            }
+        }
+
         foreach (var link in resources.Values)
         {
+            if (string.IsNullOrWhiteSpace(link.Kind))
+            {
+                throw new JsonException("Missing resource type.");
+            }
+
             if (!editions.ContainsKey(link.CongressId) || !sources.ContainsKey(link.SourceId))
             {
                 throw new JsonException("Unknown resource reference.");
@@ -166,20 +185,12 @@ public static class CongressIndex
         {
             Register(congress.Id);
             kinds.Add(congress.Id, "congress");
-            if (congress.SourceIds.Distinct(StringComparer.Ordinal).Count() != congress.SourceIds.Length)
-            {
-                throw new JsonException("Repeated citation.");
-            }
         }
 
         foreach (var resource in data.Resources)
         {
             Register(resource.Id);
             kinds.Add(resource.Id, "resource");
-            if (string.IsNullOrWhiteSpace(resource.Kind))
-            {
-                throw new JsonException("Missing resource type.");
-            }
         }
 
         foreach (var row in data.Details)
