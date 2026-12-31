@@ -4,7 +4,7 @@
 
 An independent, open knowledge archive for the World Zoroastrian Congress (WZC), designed to collect, organise and link historical congress programmes, sessions, speakers, recordings, presentations, research, resolutions and related resources from 1960 onward.
 
-> **Project status: M02 archive seed in progress.** Explore the [13 congresses and research gaps](archive/README.md). Track [engineering acceptance](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) and [archive validation](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
+> **Project status: M01 accepted. M02 archive model and 13-edition seed merged.** Explore the [13 congresses and research gaps](archive/README.md). Track [engineering acceptance](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) and [archive validation](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
 
 ## Vision
 
@@ -33,23 +33,23 @@ Give Zoroastrians, researchers and the wider public a permanent, accessible way 
 
 No database, hosted AI inference, paid service, custom domain or user sign-in is needed for the initial public corpus. Azure SWA's managed API runtime and request constraints require an explicit MCP spike. A separate host or new paid service is not authorized by this design.
 
-## Roadmap and project status
+## Project plan
 
-[GitHub milestones](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestones) and [open issues](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues?q=is%3Aissue+is%3Aopen) are the authoritative work tracker. One main outcome issue per milestone; evidence-based acceptance, no arbitrary dates.
+[GitHub milestones](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestones) and [open issues](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues?q=is%3Aissue+is%3Aopen) are the authoritative work tracker. Each milestone links to its acceptance tracker. Choose a specific work item before opening a PR. See the [architecture](docs/architecture.md) and [delivery plan](docs/PLAN.md).
 
-| Milestone | Priority | Outcome issue |
-| --- | --- | --- |
-| [M01 — Engineering foundation](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/1) | P1 | [#1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) |
-| [M02 — Archive and data model](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/2) | P1 | [#2](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2) |
-| [M03 — Public website and PWA](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/3) | P1 | [#3](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/3) |
-| [M04 — Public MCP](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/4) | P1 | [#4](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/4) |
-| [M05 — Historical research and ingestion](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/5) | P1 | [#5](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/5) |
-| [M06 — Production readiness](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/6) | P1 | [#6](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/6) |
-| [M07 — Contributions and moderation](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/7) | P2 | [#7](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/7) |
-| [M08 — Authenticated experience](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/8) | P3 | [#8](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/8) |
-| [M09 — A2A interoperability](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/9) | P3 | [#9](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/9) |
+| Milestone | Priority | Acceptance | Work items |
+| --- | --- | --- | --- |
+| [M01 — Engineering foundation](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/1) | P1 | [#1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) | Accepted |
+| [M02 — Archive and data model](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/2) | P1 | [#2](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2) | [#19](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/19), [#20](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/20), [#21](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/21), [#44](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/44) |
+| [M03 — Public website and PWA](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/3) | P1 | [#3](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/3) | [#22](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/22), [#23](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/23), [#24](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/24), [#25](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/25) |
+| [M04 — Public MCP](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/4) | P1 | [#4](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/4) | [#26](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/26), [#27](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/27), [#28](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/28) |
+| [M05 — Historical research and ingestion](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/5) | P1 | [#5](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/5) | [#29](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/29), [#30](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/30), [#31](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/31), [#32](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/32) |
+| [M06 — Production readiness](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/6) | P1 | [#6](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/6) | [#33](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/33), [#34](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/34), [#35](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/35) |
+| [M07 — Contributions and moderation](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/7) | P2 | [#7](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/7) | [#36](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/36), [#37](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/37), [#38](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/38) |
+| [M08 — Authenticated experience](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/8) | P3 | [#8](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/8) | [#39](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/39), [#40](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/40), [#41](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/41) |
+| [M09 — A2A interoperability](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/9) | P3 | [#9](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/9) | [#42](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/42), [#43](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/43) |
 
-M01–M06 constitute the public MVP; M07–M09 are subsequent capabilities. P0 is reserved for security/production emergencies. Milestone acceptance is tracked on GitHub; M02 remains blocked until M01 is verified.
+M01–M06 constitute the public MVP; M07–M09 are subsequent capabilities. P0 is reserved for security/production emergencies. Milestone acceptance is tracked on GitHub; M03, M04 and M05 can run in parallel after M02 acceptance. M06 depends on all three.
 
 ## Engineering playbook
 
@@ -69,4 +69,4 @@ Corrections and publicly shareable source suggestions are welcome through [GitHu
 
 ## Getting started
 
-Install the pinned .NET 10 LTS SDK from `global.json`. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.
+Install the pinned .NET 10 LTS SDK from `global.json`. Use MSTest for tests and OpenTelemetry for traces and metrics. Aspire is optional for local multi-service development. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.

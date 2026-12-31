@@ -1,8 +1,10 @@
-# Engineering foundation (M01)
+# Engineering guide
 
 Candidate baseline version 0.1.0. Delivery is not accepted until exact-head CI, review and protected-main evidence are recorded on [#1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1).
 
 ## Runtime and local development
+
+Use MSTest for all .NET tests. Keep the framework and adapter versions aligned. Check discovery counts and coverage after package changes. Aspire is optional for coordinating local web and API processes. See [architecture](architecture.md).
 
 Pin .NET SDK **10.0.405** (.NET 10 LTS, December 2026 security servicing) and target net10.0. [Microsoft's download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) lists this SDK. [SWA's documented managed API runtime](https://learn.microsoft.com/en-us/azure/static-web-apps/languages-runtimes) supports .NET 10 isolated, not .NET 11; use one supported baseline rather than split SDK/runtime prematurely. Re-evaluate M04/M06; this is not proof of live hosting.
 
@@ -23,10 +25,10 @@ The bootstrap hosted build exposed SDK Source Link's rejection of this repositor
 
 ## Solution boundaries
 
-- Wzc.Foundation: BCL-only cross-cutting telemetry contracts, no domain model or runtime hosting.
+- Wzc.Foundation: archive validation, public projection, search and OpenTelemetry instruments.
 - Wzc.CoverageGate: .NET-only fail-closed source inventory, coverage and CLI; measured by the same Coverlet run as the foundation.
 - Wzc.Foundation.Tests: emitted spans, bounded metrics, missing listener, invalid operation and coverage gate boundary/CLI negative tests.
-- Domain/Application/Infrastructure arrive with archive responsibilities in M02; Web/PWA M03; API/MCP M04. No empty assembly ceremony.
+- Web/PWA and API/MCP are planned for M03 and M04. Both consume the public projection.
 
 ## Observability
 
@@ -34,9 +36,9 @@ Use ActivitySource and Meter named Wzc.Archive (OpenTelemetry-compatible BCL pri
 
 ## CI, release and governance
 
-Proposed required checks: build-test (exact PR head, Release, tests, coverage inventory/negative fixtures, format and NuGet audit), secret-scan and codeql. Actions pinned by immutable commit; no checkout credential persistence. Gitleaks CLI is pinned by release SHA-256 and scans full candidate ancestry on PR, push and merge-group events. CodeQL analyzes integration revision and main; build records the exact source SHA. No deploy workflow. Verify effective protected-main settings (strict required checks, independent approval, dismiss stale reviews, resolved threads, no bypass/force/delete, squash only) and latest base/head before integration. The owner has authorized independent GitHub Copilot approving reviews; require an actual APPROVED review of the current head and all finding dispositions, never self-approval or a comment-only review. Owner review is required for changes to protection and security controls. Never merge before all required checks and review are verified.
+Required checks include build-test (exact PR head, Release, tests, coverage inventory/negative fixtures, format and NuGet audit), secret-scan, codeql and CodeQL. Actions pinned by immutable commit; no checkout credential persistence. Gitleaks CLI is pinned by release SHA-256 and scans full candidate ancestry on PR, push and merge-group events. CodeQL analyzes integration revision and main; build records the exact source SHA. No deploy workflow. Verify effective protected-main settings (strict required checks, independent approval, dismiss stale reviews, resolved threads, no bypass/force/delete, squash only) and latest base/head before integration. The owner has authorized independent GitHub Copilot approving reviews; require an actual APPROVED review of the current head and all finding dispositions, never self-approval or a comment-only review. Owner review is required for changes to protection and security controls. Never merge before all required checks and review are verified.
 
-CI timing target: p50 below 75s for valid full validation runs; record a cohort, not an invented median from one run. Do not skip tests for speed. Release build is deterministic by configuration; compare repeat builds with pinned dependencies for stronger byte-level proof. Rollback: close unmerged PR or revert squash commit via a new reviewed PR with all checks; no force push. Domain data and production release are later milestones.
+CI timing target: p50 below 75s for valid full validation runs; record a cohort, not an invented median from one run. Do not skip tests for speed. Release build is deterministic by configuration; compare repeat builds with pinned dependencies for stronger byte-level proof. Rollback: close unmerged PR or revert squash commit via a new reviewed PR with all checks; no force push. The M02 catalogue is versioned in Git. Production release remains gated by M06.
 
 ## SoftwareFactory
 
@@ -44,4 +46,4 @@ Read [consumer onboarding](https://github.com/Jamula/SoftwareFactory/blob/main/d
 
 ## Acceptance
 
-Record head, run URLs, measured counts, security results, negative tests, review and settings evidence on #1. No M02 before all exit gates pass.
+Record head, run URLs, measured counts, security results, negative tests, review and settings evidence on #1. For subsequent work, link each PR to its own issue and record milestone acceptance separately.
