@@ -1,14 +1,17 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[assembly: DoNotParallelize]
 
 namespace Wzc.Foundation.Tests;
 
+[TestClass]
 public sealed class ArchiveTelemetryTests
 {
-    [Theory]
-    [InlineData(ArchiveOperation.Validation, "archive.validate")]
-    [InlineData(ArchiveOperation.Retrieval, "archive.retrieve")]
+    [TestMethod]
+    [DataRow(ArchiveOperation.Validation, "archive.validate")]
+    [DataRow(ArchiveOperation.Retrieval, "archive.retrieve")]
     public void StartUsesOnlyBoundedOperationNames(ArchiveOperation operation, string expected)
     {
         using var listener = new ActivityListener
@@ -20,22 +23,22 @@ public sealed class ArchiveTelemetryTests
 
         using var activity = ArchiveTelemetry.Start(operation);
 
-        Assert.NotNull(activity);
-        Assert.Equal(expected, activity.OperationName);
-        Assert.Equal(ActivityKind.Internal, activity.Kind);
-        Assert.Empty(activity.TagObjects);
+        Assert.IsNotNull(activity);
+        Assert.AreEqual(expected, activity.OperationName);
+        Assert.AreEqual(ActivityKind.Internal, activity.Kind);
+        Assert.IsEmpty(activity.TagObjects);
     }
 
-    [Fact]
+    [TestMethod]
     public void StartWithoutListenerDoesNotRequireAnExporter()
     {
         using var activity = ArchiveTelemetry.Start(ArchiveOperation.Validation);
-        Assert.Null(activity);
+        Assert.IsNull(activity);
     }
 
-    [Theory]
-    [InlineData(ArchiveOperation.Validation, true, "archive.validate", "success")]
-    [InlineData(ArchiveOperation.Retrieval, false, "archive.retrieve", "failure")]
+    [TestMethod]
+    [DataRow(ArchiveOperation.Validation, true, "archive.validate", "success")]
+    [DataRow(ArchiveOperation.Retrieval, false, "archive.retrieve", "failure")]
     public void RecordOutcomeEmitsOnlyBoundedTags(
         ArchiveOperation operation, bool succeeded, string expectedName, string expectedOutcome)
     {
@@ -55,9 +58,9 @@ public sealed class ArchiveTelemetryTests
 
         ArchiveTelemetry.RecordOutcome(operation, succeeded);
 
-        var measurement = Assert.Single(measurements);
-        Assert.Equal(1L, measurement.Value);
-        Assert.Equal(
+        var measurement = measurements.Single();
+        Assert.AreEqual(1L, measurement.Value);
+        CollectionAssert.AreEqual(
             new[]
             {
                 new KeyValuePair<string, object?>("wzc.operation", expectedName),
@@ -66,11 +69,35 @@ public sealed class ArchiveTelemetryTests
             measurement.Tags);
     }
 
-    [Fact]
+    [TestMethod]
+    public void CatalogueReportsOnlyBoundedOutcomesForActualOperations()
+    {
+        using var listener = new MeterListener();
+        var outcomes = new List<string>();
+        listener.InstrumentPublished = (instrument, current) =>
+        {
+            if (instrument.Meter.Name == ArchiveTelemetry.InstrumentationName)
+            {
+                current.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+            outcomes.Add(string.Join(",", tags.ToArray().Select(tag => $"{tag.Key}={tag.Value}"))));
+        listener.Start();
+
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => CongressIndex.Read("private payload"));
+        Assert.IsEmpty(CongressIndex.Search([], "private query"));
+
+        Assert.HasCount(2, outcomes);
+        Assert.AreEqual("wzc.operation=archive.validate,wzc.outcome=failure", outcomes[0]);
+        Assert.AreEqual("wzc.operation=archive.retrieve,wzc.outcome=success", outcomes[1]);
+    }
+
+    [TestMethod]
     public void UnknownOperationsAreRejectedBeforeEmission()
     {
         const ArchiveOperation unknown = (ArchiveOperation)999;
-        Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveTelemetry.Start(unknown));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ArchiveTelemetry.RecordOutcome(unknown, true));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ArchiveTelemetry.Start(unknown));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ArchiveTelemetry.RecordOutcome(unknown, true));
     }
 }

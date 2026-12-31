@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Wzc.CoverageGate;
-using Xunit;
 
 namespace Wzc.Foundation.Tests;
 
+[TestClass]
 public sealed class CoverageGateTests : IDisposable
 {
     private readonly string root = Directory.CreateTempSubdirectory("wzc-gate-").FullName;
@@ -73,7 +74,7 @@ public sealed class CoverageGateTests : IDisposable
         return Program.Main([root, reportPath]);
     }
 
-    [Fact]
+    [TestMethod]
     public void AcceptsMeasuredModulesAtThresholdAndIgnoresGeneratedOutput()
     {
         AddFile("Sample", Path.Combine("obj", "Generated.cs"));
@@ -81,12 +82,12 @@ public sealed class CoverageGateTests : IDisposable
         AddModule("Second", 80);
         Lines["1"] = 0;
         Branches[0]!["Hits"] = 0;
-        Assert.Equal(0, Run());
+        Assert.AreEqual(0, Run());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
     public void RejectsAnyComponentBelowThresholdEvenWhenAggregatePasses(bool lineFailure)
     {
         AddModule("Second", 100);
@@ -101,114 +102,114 @@ public sealed class CoverageGateTests : IDisposable
             Branches[1]!["Hits"] = 0;
         }
 
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsMissingSourceAndEmptySourceDocuments()
     {
         string extra = AddFile("Sample", "Unmeasured.cs");
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         report["Sample.dll"]![extra] = new JsonObject { ["Example"] = new JsonObject { ["Run"] = CreateMethod(0) } };
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsEmptyBranchDenominator()
     {
         Branches.Clear();
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsMissingModuleWhenAnotherModuleIsValid()
     {
         AddModule("Second", 20);
-        Assert.Equal(0, Run());
+        Assert.AreEqual(0, Run());
         report.Remove("Sample.dll");
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsExtraMeasuredModuleWithAllExpectedModulesPresent()
     {
         AddModule("Extra", 20);
-        Assert.Equal(0, Run());
+        Assert.AreEqual(0, Run());
         File.Delete(Path.Combine(root, "src", "Extra", "Extra.csproj"));
 
         // Verify the inventory guard rejects the extra module before a dictionary lookup can fail.
         using var document = JsonDocument.Parse(report.ToJsonString());
-        var error = Assert.Throws<InvalidDataException>(() => Program.Verify(root, document.RootElement));
-        Assert.Equal("Report modules do not match production projects.", error.Message);
-        Assert.Equal(1, Run());
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => Program.Verify(root, document.RootElement));
+        Assert.AreEqual("Report modules do not match production projects.", error.Message);
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsDuplicateBranchesAndInvalidCounts()
     {
         Branches.Add(Branches[0]!.DeepClone());
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Branches.RemoveAt(Branches.Count - 1);
         Lines["1"] = -1;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Lines["1"] = 1;
         Lines["0"] = 1;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Lines.AsObject().Remove("0");
         Branches[0]!["Hits"] = -1;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Branches[0]!["Hits"] = 1;
         Branches[0]!["Line"] = 0;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsMalformedCliInput()
     {
-        Assert.Equal(1, Program.Main([]));
-        Assert.Equal(1, Program.Main([root, root]));
-        Assert.Equal(1, Program.Main([root, Path.Combine(root, "missing.json")]));
+        Assert.AreEqual(1, Program.Main([]));
+        Assert.AreEqual(1, Program.Main([root, root]));
+        Assert.AreEqual(1, Program.Main([root, Path.Combine(root, "missing.json")]));
         File.WriteAllText(reportPath, report.ToJsonString());
-        Assert.Equal(1, Program.Main(["\0", reportPath]));
+        Assert.AreEqual(1, Program.Main(["\0", reportPath]));
         File.WriteAllText(reportPath, "{");
-        Assert.Equal(1, Program.Main([root, reportPath]));
+        Assert.AreEqual(1, Program.Main([root, reportPath]));
         File.WriteAllText(reportPath, "{\"duplicate\":{},\"duplicate\":{}}");
-        Assert.Equal(1, Program.Main([root, reportPath]));
+        Assert.AreEqual(1, Program.Main([root, reportPath]));
         File.WriteAllText(reportPath, "[]");
-        Assert.Equal(1, Program.Main([root, reportPath]));
+        Assert.AreEqual(1, Program.Main([root, reportPath]));
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsProjectWithoutSourceDocuments()
     {
-        Assert.Equal(0, Run());
+        Assert.AreEqual(0, Run());
         File.Delete(Path.Combine(root, "src", "Sample", "Example.cs"));
         report["Sample.dll"] = new JsonObject();
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsEmptyProjectInventoryEvenWhenReportMatches()
     {
-        Assert.Equal(0, Run());
+        Assert.AreEqual(0, Run());
         Directory.Delete(Path.Combine(root, "src", "Sample"), true);
         report.Clear();
         using var document = JsonDocument.Parse(report.ToJsonString());
-        var error = Assert.Throws<InvalidDataException>(() => Program.Verify(root, document.RootElement));
-        Assert.Equal("No production projects found under src.", error.Message);
-        Assert.Equal(1, Run());
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => Program.Verify(root, document.RootElement));
+        Assert.AreEqual("No production projects found under src.", error.Message);
+        Assert.AreEqual(1, Run());
     }
 
-    [Fact]
+    [TestMethod]
     public void RejectsOtherInvalidReportTypes()
     {
         Lines["nonnumeric"] = 1;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Lines.AsObject().Remove("nonnumeric");
         Lines["99999999999999999999999"] = 1;
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
         Lines.AsObject().Remove("99999999999999999999999");
         Method.AsObject().Remove(nameof(Lines));
-        Assert.Equal(1, Run());
+        Assert.AreEqual(1, Run());
     }
 }
