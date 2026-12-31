@@ -1,0 +1,364 @@
+[
+  {
+    "Id": "wzc-01",
+    "Edition": 1,
+    "Year": 1960,
+    "City": "Tehran",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-02",
+    "Edition": 2,
+    "Year": 1964,
+    "City": "Bombay",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      },
+      {
+        "Id": "gczt-list",
+        "Publisher": "Global Council of Zoroastrians Trust",
+        "Url": "https://gczt.org/gczt-initiatives/",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-03",
+    "Edition": 3,
+    "Year": 1978,
+    "City": "Bombay",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-04",
+    "Edition": 4,
+    "Year": 1985,
+    "City": "Bombay",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-05",
+    "Edition": 5,
+    "Year": 1990,
+    "City": "Bombay",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-06",
+    "Edition": 6,
+    "Year": 1996,
+    "City": "Tehran",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-07",
+    "Edition": 7,
+    "Year": 2000,
+    "City": "Houston",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-08",
+    "Edition": 8,
+    "Year": 2005,
+    "City": "London",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-09",
+    "Edition": 9,
+    "Year": 2009,
+    "City": "Dubai",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-10",
+    "Edition": 10,
+    "Year": 2013,
+    "City": "Mumbai",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [
+      {
+        "Id": "wzc-10-session-index",
+        "Kind": "video-index",
+        "Citation": {
+          "Id": "mumbai-videos",
+          "Publisher": "Zoroastrians.net",
+          "Url": "https://zoroastrians.net/2014/01/05/world-zoroastrian-congress-individual-session-videos/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      }
+    ],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-11",
+    "Edition": 11,
+    "Year": 2018,
+    "City": "Perth",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-12",
+    "Edition": 12,
+    "Year": 2022,
+    "City": "New York City",
+    "Citations": [
+      {
+        "Id": "fezana-history",
+        "Publisher": "FEZANA",
+        "Url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [],
+    "Details": [],
+    "Corrections": []
+  },
+  {
+    "Id": "wzc-13",
+    "Edition": 13,
+    "Year": 2026,
+    "City": "Singapore",
+    "Citations": [
+      {
+        "Id": "singapore-host",
+        "Publisher": "13th World Zoroastrian Congress",
+        "Url": "https://wzcsg26.com/",
+        "CheckedOn": "2026-12-31",
+        "Access": "public",
+        "Rights": "link-only",
+        "LinkHealth": "page-found"
+      }
+    ],
+    "Resources": [
+      {
+        "Id": "wzc-13-program",
+        "Kind": "program",
+        "Citation": {
+          "Id": "singapore-program",
+          "Publisher": "13th World Zoroastrian Congress",
+          "Url": "https://wzcsg26.com/program-schedule/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      }
+    ],
+    "Details": [
+      {
+        "Id": "org-pzas",
+        "Kind": "organization",
+        "ParentId": "wzc-13",
+        "Text": "Parsi Zoroastrian Association of Southeast Asia",
+        "Evidence": "fact",
+        "Citation": {
+          "Id": "singapore-host",
+          "Publisher": "13th World Zoroastrian Congress",
+          "Url": "https://wzcsg26.com/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      },
+      {
+        "Id": "session-east",
+        "Kind": "session",
+        "ParentId": "wzc-13",
+        "Text": "Scheduled panel on Zoroastrian migration to East and Southeast Asia",
+        "Evidence": "fact",
+        "Citation": {
+          "Id": "singapore-program",
+          "Publisher": "13th World Zoroastrian Congress",
+          "Url": "https://wzcsg26.com/program-schedule/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      },
+      {
+        "Id": "topic-east",
+        "Kind": "topic",
+        "ParentId": "session-east",
+        "Text": "Diaspora history",
+        "Evidence": "editorial",
+        "Citation": {
+          "Id": "singapore-program",
+          "Publisher": "13th World Zoroastrian Congress",
+          "Url": "https://wzcsg26.com/program-schedule/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      },
+      {
+        "Id": "claim-east",
+        "Kind": "claim",
+        "ParentId": "session-east",
+        "Text": "The programme lists this panel for 28 December 2026.",
+        "Evidence": "fact",
+        "Citation": {
+          "Id": "singapore-program",
+          "Publisher": "13th World Zoroastrian Congress",
+          "Url": "https://wzcsg26.com/program-schedule/",
+          "CheckedOn": "2026-12-31",
+          "Access": "public",
+          "Rights": "link-only",
+          "LinkHealth": "page-found"
+        }
+      }
+    ],
+    "Corrections": []
+  }
+]
