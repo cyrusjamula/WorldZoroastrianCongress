@@ -56,6 +56,11 @@ public static class CongressIndex
                 throw new JsonException("Invalid congress metadata.");
             }
 
+            if (item.SourceIds.Distinct(StringComparer.Ordinal).Count() != item.SourceIds.Length)
+            {
+                throw new JsonException("Repeated citation.");
+            }
+
             foreach (string id in item.SourceIds)
             {
                 if (string.IsNullOrWhiteSpace(id) || !sources.ContainsKey(id))
@@ -81,6 +86,11 @@ public static class CongressIndex
 
         foreach (var link in resources.Values)
         {
+            if (string.IsNullOrWhiteSpace(link.Kind))
+            {
+                throw new JsonException("Missing resource type.");
+            }
+
             if (!editions.ContainsKey(link.CongressId) || !sources.ContainsKey(link.SourceId))
             {
                 throw new JsonException("Unknown resource reference.");

@@ -95,6 +95,8 @@ public sealed class CongressIndexTests
     [InlineData("congresses", "edition", "2")]
     [InlineData("congresses", "city", "\" \"")]
     [InlineData("congresses", "precision", "\"day\"")]
+    [InlineData("congresses", "sourceIds", "[\"fezana-history\",\"fezana-history\"]")]
+    [InlineData("resources", "kind", "\" \"")]
     [InlineData("congresses", "sourceIds", "[]")]
     [InlineData("congresses", "sourceIds", "[\"unknown\"]")]
     [InlineData("resources", "sourceId", "\"unknown\"")]
