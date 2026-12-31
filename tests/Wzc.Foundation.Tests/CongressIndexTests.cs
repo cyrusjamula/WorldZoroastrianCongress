@@ -91,6 +91,43 @@ public sealed class CongressIndexTests
         Assert.Empty(entry.Resources);
     }
 
+    [Theory]
+    [InlineData("sources")]
+    [InlineData("congresses")]
+    [InlineData("resources")]
+    public void RejectsNullElementsBeforeIndexing(string collection)
+    {
+        var seed = Seed();
+        seed[collection]![0] = null;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Theory]
+    [InlineData("sources", "id")]
+    [InlineData("congresses", "id")]
+    [InlineData("resources", "id")]
+    [InlineData("sources", "publisher")]
+    public void RejectsMissingIdentifiersAndAttribution(string collection, string field)
+    {
+        foreach (string value in new[] { "", " \t " })
+        {
+            var seed = Seed();
+            seed[collection]![0]![field] = value;
+            Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void RejectsInvalidCitationElements(string? citation)
+    {
+        var seed = Seed();
+        seed["congresses"]![0]!["sourceIds"]![0] = citation;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
     [Fact]
     public void OmitsDraftAndUnverifiedContent()
     {

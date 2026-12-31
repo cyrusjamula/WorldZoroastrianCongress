@@ -37,6 +37,13 @@ public static class CongressIndex
             throw new JsonException("Unsupported catalogue version, locale or correction format.");
         }
 
+        if (data.Sources.Any(x => x is null || string.IsNullOrWhiteSpace(x.Id) || string.IsNullOrWhiteSpace(x.Publisher)) ||
+            data.Congresses.Any(x => x is null || string.IsNullOrWhiteSpace(x.Id)) ||
+            data.Resources.Any(x => x is null || string.IsNullOrWhiteSpace(x.Id)))
+        {
+            throw new JsonException("Records require nonblank IDs and sources require a publisher.");
+        }
+
         var sources = data.Sources.ToDictionary(x => x.Id, StringComparer.Ordinal);
         var editions = data.Congresses.ToDictionary(x => x.Id, StringComparer.Ordinal);
         var resources = data.Resources.ToDictionary(x => x.Id, StringComparer.Ordinal);
@@ -51,7 +58,7 @@ public static class CongressIndex
 
             foreach (string id in item.SourceIds)
             {
-                if (!sources.ContainsKey(id))
+                if (string.IsNullOrWhiteSpace(id) || !sources.ContainsKey(id))
                 {
                     throw new JsonException("Unknown citation.");
                 }
