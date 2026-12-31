@@ -22,19 +22,28 @@ public static class CongressIndex
     public sealed record Resource(string Id, string CongressId, string Kind, string SourceId, string Publication);
 
     private sealed record Catalogue(int Version, string Locale, Source[] Sources, Congress[] Congresses,
-        Resource[] Resources, JsonElement[] Corrections);
+        Resource[] Resources, Detail[] Details, Correction[] Corrections);
+
+    private sealed record Detail(string Id, string Kind, string ParentId, string Text, string SourceId,
+        string Evidence, string Publication);
+
+    private sealed record Correction(string Id, string TargetId, DateOnly Date, string Note, string SourceId, string Publication);
+
+    public sealed record Item(string Id, string Kind, string ParentId, string Text, string Evidence, Source Citation);
+
+    public sealed record Revision(string Id, string TargetId, DateOnly Date, string Note, Source Citation);
 
     public sealed record Entry(string Id, int Edition, int Year, string City, IReadOnlyList<Source> Citations,
-        IReadOnlyList<Link> Resources);
+        IReadOnlyList<Link> Resources, IReadOnlyList<Item> Details, IReadOnlyList<Revision> Corrections);
 
     public sealed record Link(string Id, string Kind, Source Citation);
 
     public static IReadOnlyList<Entry> Read(string json)
     {
         var data = JsonSerializer.Deserialize<Catalogue>(json, Options) ?? throw new JsonException("Missing catalogue.");
-        if (data.Version != 1 || data.Locale != "en" || data.Corrections.Length != 0)
+        if (data.Version != 1 || data.Locale != "en")
         {
-            throw new JsonException("Unsupported catalogue version, locale or correction format.");
+            throw new JsonException("Unsupported catalogue version, locale.");
         }
 
         if (data.Sources.Any(x => x is null || string.IsNullOrWhiteSpace(x.Id) || string.IsNullOrWhiteSpace(x.Publisher)) ||
@@ -97,16 +106,132 @@ public static class CongressIndex
             }
         }
 
+        Validate(data);
         return editions.Values
             .Where(x => x.Publication == "published" && x.Confidence == "sourced")
             .Where(x => x.SourceIds.All(id => IsPublic(sources[id])))
             .OrderBy(x => x.Edition)
-            .Select(x => new Entry(x.Id, x.Edition, x.Year, x.City,
-                x.SourceIds.Order(StringComparer.Ordinal).Select(id => sources[id]).ToArray(),
-                resources.Values.Where(y => y.CongressId == x.Id && y.Publication == "published" && IsPublic(sources[y.SourceId]))
-                    .OrderBy(y => y.Id, StringComparer.Ordinal)
-                    .Select(y => new Link(y.Id, y.Kind, sources[y.SourceId])).ToArray()))
+            .Select(Project)
             .ToArray();
+
+        Entry Project(Congress congress)
+        {
+            var visible = new HashSet<string>(StringComparer.Ordinal) { congress.Id };
+            var links = resources.Values
+                .Where(y => y.CongressId == congress.Id && y.Publication == "published" && IsPublic(sources[y.SourceId]))
+                .OrderBy(y => y.Id, StringComparer.Ordinal)
+                .Select(y => new Link(y.Id, y.Kind, sources[y.SourceId])).ToArray();
+            visible.UnionWith(links.Select(link => link.Id));
+            var items = new List<Item>();
+            foreach (var row in data.Details.OrderBy(d => Depth[d.Kind]).ThenBy(d => d.Id, StringComparer.Ordinal))
+            {
+                if (visible.Contains(row.ParentId) && row.Publication == "published" &&
+                    row.Evidence != "unverified" && IsPublic(sources[row.SourceId]))
+                {
+                    items.Add(new Item(row.Id, row.Kind, row.ParentId, row.Text, row.Evidence, sources[row.SourceId]));
+                    visible.Add(row.Id);
+                }
+            }
+
+            var revisions = data.Corrections
+                .Where(c => visible.Contains(c.TargetId) && c.Publication == "published" && IsPublic(sources[c.SourceId]))
+                .OrderBy(c => c.Date).ThenBy(c => c.Id, StringComparer.Ordinal)
+                .Select(c => new Revision(c.Id, c.TargetId, c.Date, c.Note, sources[c.SourceId])).ToArray();
+            return new Entry(congress.Id, congress.Edition, congress.Year, congress.City,
+                congress.SourceIds.Order(StringComparer.Ordinal).Select(id => sources[id]).ToArray(),
+                links, items, revisions);
+        }
+    }
+
+    private static readonly Dictionary<string, int> Depth = new(StringComparer.Ordinal)
+    {
+        ["session"] = 1,
+        ["organization"] = 1,
+        ["resolution"] = 1,
+        ["speaker"] = 2,
+        ["topic"] = 2,
+        ["question"] = 2,
+        ["answer"] = 3,
+        ["claim"] = 4,
+    };
+
+    public static IEnumerable<Entry> Search(IEnumerable<Entry> entries, string term) =>
+        entries.Where(entry => entry.City.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            entry.Details.Any(item => item.Text.Contains(term, StringComparison.OrdinalIgnoreCase)));
+
+    private static void Validate(Catalogue data)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
+        var citations = data.Sources.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        void Register(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+            {
+                throw new JsonException("Blank or conflicting identifier.");
+            }
+        }
+
+        foreach (var source in data.Sources)
+        {
+            Register(source.Id);
+            if (source.CheckedOn == default)
+            {
+                throw new JsonException("Missing source verification date.");
+            }
+        }
+
+        foreach (var congress in data.Congresses)
+        {
+            Register(congress.Id);
+            kinds.Add(congress.Id, "congress");
+        }
+
+        foreach (var resource in data.Resources)
+        {
+            Register(resource.Id);
+            kinds.Add(resource.Id, "resource");
+        }
+
+        foreach (var row in data.Details)
+        {
+            if (row is null || !Depth.ContainsKey(row.Kind) || string.IsNullOrWhiteSpace(row.Text) ||
+                !citations.Contains(row.SourceId) || row.Evidence is not ("fact" or "editorial" or "unverified"))
+            {
+                throw new JsonException("Malformed archive detail.");
+            }
+
+            Register(row.Id);
+            kinds.Add(row.Id, row.Kind);
+        }
+
+        foreach (var row in data.Details)
+        {
+            string? parent = kinds.GetValueOrDefault(row.ParentId);
+            bool valid = row.Kind switch
+            {
+                "speaker" or "question" => parent == "session",
+                "topic" => parent is "session" or "congress",
+                "answer" => parent == "question",
+                "claim" => parent is not (null or "claim"),
+                _ => parent == "congress",
+            };
+            if (!valid)
+            {
+                throw new JsonException("Invalid detail relationship.");
+            }
+        }
+
+        foreach (var change in data.Corrections)
+        {
+            if (change is null || !kinds.ContainsKey(change.TargetId) || change.Date == default ||
+                string.IsNullOrWhiteSpace(change.Note) || !citations.Contains(change.SourceId))
+            {
+                throw new JsonException("Invalid correction.");
+            }
+
+            Register(change.Id);
+        }
     }
 
     private static bool IsPublic(Source source) =>
