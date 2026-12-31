@@ -1,0 +1,2 @@
+# WorldZoroastrianCongress
+All things WZC
