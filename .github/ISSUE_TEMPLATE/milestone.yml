@@ -1,0 +1,22 @@
+name: Milestone outcome
+description: Track an independently verifiable outcome
+title: "[MNN] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome, scope and priority
+    validations:
+      required: true
+  - type: textarea
+    id: gates
+    attributes:
+      label: Entry, dependencies, exit criteria and evidence
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Owner, risks, ETA and confidence
+    validations:
+      required: true

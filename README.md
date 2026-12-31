@@ -4,7 +4,7 @@
 
 An independent, open knowledge archive for the World Zoroastrian Congress (WZC), designed to collect, organise and link historical congress programmes, sessions, speakers, recordings, presentations, research, resolutions and related resources from 1960 onward.
 
-> **Project status: planning (2026-12-31).** The repository roadmap and initial source inventory are established. The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
+> **Project status: M01 engineering foundation (candidate).** The roadmap, source inventory and initial .NET engineering solution are established; acceptance is tracked on [#1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
 
 ## Vision
 
@@ -49,7 +49,7 @@ No database, hosted AI inference, paid service, custom domain or user sign-in is
 | [M08 — Authenticated experience](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/8) | P3 | [#8](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/8) |
 | [M09 — A2A interoperability](https://github.com/cyrusjamula/WorldZoroastrianCongress/milestone/9) | P3 | [#9](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/9) |
 
-M01–M06 constitute the public MVP; M07–M09 are subsequent capabilities. P0 is reserved for security/production emergencies. All milestones are planned/open at this snapshot.
+M01–M06 constitute the public MVP; M07–M09 are subsequent capabilities. P0 is reserved for security/production emergencies. Milestone acceptance is tracked on GitHub; M02 remains blocked until M01 is verified.
 
 ## Engineering playbook
 
@@ -69,4 +69,4 @@ Corrections and publicly shareable source suggestions are welcome through [GitHu
 
 ## Getting started
 
-Implementation has not begun. Start with [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1), followed by the canonical archive schema. Build/run commands will be documented when the reproducible solution exists.
+Install the pinned .NET 10 LTS SDK from `global.json` and Python 3 for the coverage gate. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.

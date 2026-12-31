@@ -1,0 +1,19 @@
+name: Public source or correction
+description: Suggest a public WZC source or correction
+title: "[Source] "
+body:
+  - type: markdown
+    attributes:
+      value: "This issue is public. Do not include private contact information, restricted event materials, credentials or unauthorized copies."
+  - type: input
+    id: source
+    attributes:
+      label: Public source URL
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Congress, correction or source context and known rights
+    validations:
+      required: true
