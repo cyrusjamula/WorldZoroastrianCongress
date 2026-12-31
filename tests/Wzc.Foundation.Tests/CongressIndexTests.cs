@@ -39,6 +39,21 @@ public sealed class CongressIndexTests
         Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
     }
 
+    [Theory]
+    [InlineData("id")]
+    [InlineData("edition")]
+    [InlineData("year")]
+    public void RejectsSwappedEditionIdentity(string field)
+    {
+        var seed = Seed();
+        var first = seed["congresses"]![0]!;
+        var second = seed["congresses"]![1]!;
+        var original = first[field]!.DeepClone();
+        first[field] = second[field]!.DeepClone();
+        second[field] = original;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
     [Fact]
     public void RejectsSubstitutedEdition()
     {

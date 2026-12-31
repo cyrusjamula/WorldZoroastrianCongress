@@ -70,6 +70,15 @@ public static class CongressIndex
             throw new JsonException("Version 1 requires editions 1 through 13.");
         }
 
+        int[] openingYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
+        foreach (var item in editions.Values)
+        {
+            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != openingYears[item.Edition - 1])
+            {
+                throw new JsonException("Edition identifier or opening year conflicts with the v1 chronology.");
+            }
+        }
+
         foreach (var link in resources.Values)
         {
             if (!editions.ContainsKey(link.CongressId) || !sources.ContainsKey(link.SourceId))
