@@ -7,8 +7,8 @@
     <ProjectReference Include="../../src/Wzc.Foundation/Wzc.Foundation.csproj" />
     <ProjectReference Include="../../src/Wzc.CoverageGate/Wzc.CoverageGate.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="MSTest.TestFramework" />
+    <PackageReference Include="MSTest.TestAdapter" PrivateAssets="all" />
     <PackageReference Include="coverlet.msbuild" PrivateAssets="all" />
     <None Include="../../archive/congresses.v1.json" Link="congresses.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../archive/public.v1.json" Link="public.v1.json" CopyToOutputDirectory="PreserveNewest" />

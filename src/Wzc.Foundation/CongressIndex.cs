@@ -38,7 +38,10 @@ public static class CongressIndex
 
     public sealed record Link(string Id, string Kind, Source Citation);
 
-    public static IReadOnlyList<Entry> Read(string json)
+    public static IReadOnlyList<Entry> Read(string json) =>
+        Observe(ArchiveOperation.Validation, () => ReadCatalogue(json));
+
+    private static Entry[] ReadCatalogue(string json)
     {
         var data = JsonSerializer.Deserialize<Catalogue>(json, Options) ?? throw new JsonException("Missing catalogue.");
         if (data.Version != 1 || data.Locale != "en")
@@ -156,8 +159,24 @@ public static class CongressIndex
     };
 
     public static IEnumerable<Entry> Search(IEnumerable<Entry> entries, string term) =>
-        entries.Where(entry => entry.City.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            entry.Details.Any(item => item.Text.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        Observe(ArchiveOperation.Retrieval, () => entries.Where(entry => entry.City.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            entry.Details.Any(item => item.Text.Contains(term, StringComparison.OrdinalIgnoreCase))).ToArray());
+
+    private static T Observe<T>(ArchiveOperation operation, Func<T> execute)
+    {
+        using var activity = ArchiveTelemetry.Start(operation);
+        var succeeded = false;
+        try
+        {
+            var result = execute();
+            succeeded = true;
+            return result;
+        }
+        finally
+        {
+            ArchiveTelemetry.RecordOutcome(operation, succeeded);
+        }
+    }
 
     private static void Validate(Catalogue data)
     {
