@@ -32,8 +32,12 @@ public sealed class CoverageGateTests : IDisposable
             lines.Add(i.ToString(CultureInfo.InvariantCulture), 1);
             branches.Add(new JsonObject
             {
-                ["Line"] = i, ["Offset"] = 1, ["EndOffset"] = 2,
-                ["Path"] = 0, ["Ordinal"] = i, ["Hits"] = 1,
+                ["Line"] = i,
+                ["Offset"] = 1,
+                ["EndOffset"] = 2,
+                ["Path"] = 0,
+                ["Ordinal"] = i,
+                ["Hits"] = 1,
             });
         }
 
