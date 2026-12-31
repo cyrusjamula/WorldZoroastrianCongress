@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "locale": "en",
+  "sources": [
+    {
+      "id": "fezana-history",
+      "publisher": "FEZANA",
+      "url": "https://fezana.org/fjissue/FEZANA_2022_03_Fall.pdf#page=37",
+      "checkedOn": "2026-12-31",
+      "access": "public",
+      "rights": "link-only",
+      "linkHealth": "page-found"
+    },
+    {
+      "id": "gczt-list",
+      "publisher": "Global Council of Zoroastrians Trust",
+      "url": "https://gczt.org/gczt-initiatives/",
+      "checkedOn": "2026-12-31",
+      "access": "public",
+      "rights": "link-only",
+      "linkHealth": "page-found"
+    },
+    {
+      "id": "singapore-host",
+      "publisher": "13th World Zoroastrian Congress",
+      "url": "https://wzcsg26.com/",
+      "checkedOn": "2026-12-31",
+      "access": "public",
+      "rights": "link-only",
+      "linkHealth": "page-found"
+    },
+    {
+      "id": "singapore-program",
+      "publisher": "13th World Zoroastrian Congress",
+      "url": "https://wzcsg26.com/program-schedule/",
+      "checkedOn": "2026-12-31",
+      "access": "public",
+      "rights": "link-only",
+      "linkHealth": "page-found"
+    },
+    {
+      "id": "mumbai-videos",
+      "publisher": "Zoroastrians.net",
+      "url": "https://zoroastrians.net/2014/01/05/world-zoroastrian-congress-individual-session-videos/",
+      "checkedOn": "2026-12-31",
+      "access": "public",
+      "rights": "link-only",
+      "linkHealth": "page-found"
+    }
+  ],
+  "congresses": [
+    {
+      "id": "wzc-01",
+      "edition": 1,
+      "year": 1960,
+      "precision": "year",
+      "city": "Tehran",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-02",
+      "edition": 2,
+      "year": 1964,
+      "precision": "year",
+      "city": "Bombay",
+      "sourceIds": [
+        "fezana-history",
+        "gczt-list"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-03",
+      "edition": 3,
+      "year": 1978,
+      "precision": "year",
+      "city": "Bombay",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-04",
+      "edition": 4,
+      "year": 1985,
+      "precision": "year",
+      "city": "Bombay",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-05",
+      "edition": 5,
+      "year": 1990,
+      "precision": "year",
+      "city": "Bombay",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-06",
+      "edition": 6,
+      "year": 1996,
+      "precision": "year",
+      "city": "Tehran",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-07",
+      "edition": 7,
+      "year": 2000,
+      "precision": "year",
+      "city": "Houston",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-08",
+      "edition": 8,
+      "year": 2005,
+      "precision": "year",
+      "city": "London",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-09",
+      "edition": 9,
+      "year": 2009,
+      "precision": "year",
+      "city": "Dubai",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-10",
+      "edition": 10,
+      "year": 2013,
+      "precision": "year",
+      "city": "Mumbai",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-11",
+      "edition": 11,
+      "year": 2018,
+      "precision": "year",
+      "city": "Perth",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-12",
+      "edition": 12,
+      "year": 2022,
+      "precision": "year",
+      "city": "New York City",
+      "sourceIds": [
+        "fezana-history"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-13",
+      "edition": 13,
+      "year": 2026,
+      "precision": "year",
+      "city": "Singapore",
+      "sourceIds": [
+        "singapore-host"
+      ],
+      "confidence": "sourced",
+      "publication": "published"
+    }
+  ],
+  "resources": [
+    {
+      "id": "wzc-10-session-index",
+      "congressId": "wzc-10",
+      "kind": "video-index",
+      "sourceId": "mumbai-videos",
+      "publication": "published"
+    },
+    {
+      "id": "wzc-13-program",
+      "congressId": "wzc-13",
+      "kind": "program",
+      "sourceId": "singapore-program",
+      "publication": "published"
+    }
+  ],
+  "corrections": []
+}
