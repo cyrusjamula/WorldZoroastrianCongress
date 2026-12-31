@@ -69,4 +69,4 @@ Corrections and publicly shareable source suggestions are welcome through [GitHu
 
 ## Getting started
 
-Install the pinned .NET 10 LTS SDK from `global.json` and Python 3 for the coverage gate. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.
+Install the pinned .NET 10 LTS SDK from `global.json`. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.

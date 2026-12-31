@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Wzc.Foundation/Wzc.Foundation.csproj" />
+    <ProjectReference Include="../../src/Wzc.CoverageGate/Wzc.CoverageGate.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />

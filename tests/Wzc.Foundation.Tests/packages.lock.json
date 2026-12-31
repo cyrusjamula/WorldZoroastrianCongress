@@ -101,6 +101,9 @@
       },
       "wzc.foundation": {
         "type": "Project"
+      },
+      "wzc.coveragegate": {
+        "type": "Project"
       }
     }
   }
