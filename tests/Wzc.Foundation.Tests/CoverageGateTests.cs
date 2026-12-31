@@ -37,7 +37,7 @@ public sealed class CoverageGateTests : IDisposable
             });
         }
 
-        return new JsonObject { ["Lines"] = lines, ["Branches"] = branches };
+        return new JsonObject { [nameof(Lines)] = lines, [nameof(Branches)] = branches };
     }
 
     private string AddFile(string module, string filename)
@@ -59,8 +59,8 @@ public sealed class CoverageGateTests : IDisposable
     }
 
     private JsonNode Method => report["Sample.dll"]![Path.Combine(root, "src", "Sample", "Example.cs")]!["Example"]!["Run"]!;
-    private JsonNode Lines => Method["Lines"]!;
-    private JsonArray Branches => Method["Branches"]!.AsArray();
+    private JsonNode Lines => Method[nameof(Lines)]!;
+    private JsonArray Branches => Method[nameof(Branches)]!.AsArray();
 
     private int Run()
     {
@@ -142,7 +142,10 @@ public sealed class CoverageGateTests : IDisposable
     public void RejectsEmptyProjectOrMalformedCliInput()
     {
         Assert.Equal(1, Program.Main([]));
+        Assert.Equal(1, Program.Main([root, root]));
         Assert.Equal(1, Program.Main([root, Path.Combine(root, "missing.json")]));
+        File.WriteAllText(reportPath, report.ToJsonString());
+        Assert.Equal(1, Program.Main(["\0", reportPath]));
         File.WriteAllText(reportPath, "{");
         Assert.Equal(1, Program.Main([root, reportPath]));
         File.WriteAllText(reportPath, "{\"duplicate\":{},\"duplicate\":{}}");
@@ -165,7 +168,7 @@ public sealed class CoverageGateTests : IDisposable
         Lines["99999999999999999999999"] = 1;
         Assert.Equal(1, Run());
         Lines.AsObject().Remove("99999999999999999999999");
-        Method.AsObject().Remove("Lines");
+        Method.AsObject().Remove(nameof(Lines));
         Assert.Equal(1, Run());
     }
 }

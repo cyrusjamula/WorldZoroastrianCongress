@@ -115,7 +115,7 @@ public static class Program
     {
         if (!condition)
         {
-            throw new InvalidDataException("Coverage inventory or count is invalid.");
+            throw new InvalidOperationException("Coverage inventory or count is invalid.");
         }
     }
 
