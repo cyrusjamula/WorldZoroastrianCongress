@@ -4,7 +4,7 @@
 
 An independent, open knowledge archive for the World Zoroastrian Congress (WZC), designed to collect, organise and link historical congress programmes, sessions, speakers, recordings, presentations, research, resolutions and related resources from 1960 onward.
 
-> **Project status: M01 engineering foundation (candidate).** The roadmap, source inventory and initial .NET engineering solution are established; acceptance is tracked on [#1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
+> **Project status: M02 archive seed in progress.** Explore the [13 congresses and research gaps](archive/README.md). Track [engineering acceptance](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) and [archive validation](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
 
 ## Vision
 

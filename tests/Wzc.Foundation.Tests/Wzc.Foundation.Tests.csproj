@@ -10,5 +10,6 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="coverlet.msbuild" PrivateAssets="all" />
+    <None Include="../../archive/congresses.v1.json" Link="congresses.v1.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
