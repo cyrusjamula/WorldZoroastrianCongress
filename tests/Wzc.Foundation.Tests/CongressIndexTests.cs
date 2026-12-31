@@ -28,6 +28,26 @@ public sealed class CongressIndexTests
     }
 
     [Fact]
+    public void RequiresEveryEditionBeforePublicationFiltering()
+    {
+        var seed = Seed();
+        var congresses = seed["congresses"]!.AsArray();
+        congresses.RemoveAt(0);
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+        seed["resources"]!.AsArray().Clear();
+        congresses.Clear();
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Fact]
+    public void RejectsSubstitutedEdition()
+    {
+        var seed = Seed();
+        seed["congresses"]![0]!["edition"] = 14;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Fact]
     public void RejectsDuplicateVersionInOtherwiseValidCatalogue()
     {
         string valid = Seed().ToJsonString();
@@ -73,8 +93,6 @@ public sealed class CongressIndexTests
     }
 
     [Theory]
-    [InlineData("details")]
-    [InlineData("corrections")]
     [InlineData("sources")]
     [InlineData("resources")]
     [InlineData("congresses")]
@@ -106,6 +124,8 @@ public sealed class CongressIndexTests
     [InlineData("sources")]
     [InlineData("congresses")]
     [InlineData("resources")]
+    [InlineData("details")]
+    [InlineData("corrections")]
     public void RejectsNullElementsBeforeIndexing(string collection)
     {
         var seed = History();
@@ -161,6 +181,16 @@ public sealed class CongressIndexTests
         Assert.Equal(13, Assert.Single(CongressIndex.Search(entries, "DIASPORA")).Edition);
         Assert.Single(Assert.Single(CongressIndex.Search(entries, "Dubai")).Citations);
         Assert.Empty(CongressIndex.Search(entries, "unlisted"));
+    }
+
+    [Theory]
+    [InlineData("details")]
+    [InlineData("corrections")]
+    public void RejectsDuplicateHistoryIds(string key)
+    {
+        var seed = History();
+        seed[key]!.AsArray().Add(seed[key]![0]!.DeepClone());
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
     }
 
     private static JsonNode History()
