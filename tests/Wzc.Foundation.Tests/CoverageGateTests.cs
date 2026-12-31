@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Wzc.CoverageGate;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Wzc.CoverageGate;
 
 namespace Wzc.Foundation.Tests;
 
