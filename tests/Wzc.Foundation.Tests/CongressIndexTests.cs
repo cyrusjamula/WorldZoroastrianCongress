@@ -28,6 +28,26 @@ public sealed class CongressIndexTests
     }
 
     [Fact]
+    public void RequiresEveryEditionBeforePublicationFiltering()
+    {
+        var seed = Seed();
+        var congresses = seed["congresses"]!.AsArray();
+        congresses.RemoveAt(0);
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+        seed["resources"]!.AsArray().Clear();
+        congresses.Clear();
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Fact]
+    public void RejectsSubstitutedEdition()
+    {
+        var seed = Seed();
+        seed["congresses"]![0]!["edition"] = 14;
+        Assert.Throws<JsonException>(() => CongressIndex.Read(seed.ToJsonString()));
+    }
+
+    [Fact]
     public void RejectsDuplicateVersionInOtherwiseValidCatalogue()
     {
         string valid = Seed().ToJsonString();

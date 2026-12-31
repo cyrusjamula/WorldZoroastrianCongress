@@ -65,6 +65,11 @@ public static class CongressIndex
             }
         }
 
+        if (!numbers.SetEquals(Enumerable.Range(1, 13)))
+        {
+            throw new JsonException("Version 1 requires editions 1 through 13.");
+        }
+
         foreach (var link in resources.Values)
         {
             if (!editions.ContainsKey(link.CongressId) || !sources.ContainsKey(link.SourceId))
