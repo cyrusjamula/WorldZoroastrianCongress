@@ -1,6 +1,6 @@
 # World Zoroastrian Congress archive — delivery plan
 
-Status: **proposed**, 2026-12-31. GitHub milestones and issues are authoritative; no implementation, deployment, identity enrollment or SoftwareFactory activation is implied. Staged acceptance requires owner review and evidence.
+M01 is accepted. The M02 archive is merged. GitHub tracks remaining acceptance evidence and dependencies. See the [architecture](architecture.md) and [work items by milestone](../README.md#project-plan).
 
 ## Purpose and scope
 
@@ -11,7 +11,7 @@ User outcomes: discover congresses by year/location/theme; find sessions/speaker
 ## Design and boundaries
 
 - Frontend: .NET-first Blazor WebAssembly PWA; mobile-first responsive, accessible, shareable stable routes. Evaluate prerender/static SEO, initial payload, cold/offline behavior and physical-device installation. Selected public records may be cached, never private/auth data. Offline state and revalidation explicit.
-- Hosting: Azure Static Web Apps Free first, managed HTTP Azure Functions with supported isolated .NET runtime if validated. Prefer shared C# domain/query implementation; pin a supported SDK/runtime in M01 (prefer .NET 11 where compatible; use a supported host target if incompatible). No new paid service or production resource before owner approval.
+- Hosting: Azure Static Web Apps Free first, managed HTTP Azure Functions with supported isolated .NET runtime if validated. Prefer shared C# domain/query implementation; use the pinned .NET 10 SDK and validate runtime support for each host. No new paid service or production resource before owner approval.
 - Public content: GitHub-versioned Markdown/JSON; deterministic build-time schema validation and search index. Keep stable IDs, structured entities and content revisions separate from UI. Prefer source links over redistributed third-party media. Use public-source facts and original summaries with provenance.
 - Suggested solution layout (adjust with ADRs, avoid empty ceremony): `src/Wzc.Domain/`, `src/Wzc.Application/`, `src/Wzc.Infrastructure/`, `src/Wzc.Web/`, `src/Wzc.Api/`, `src/Wzc.Mcp/`, `tests/`, `content/congresses/`, `content/sources/`, `docs/`. Use .NET whenever supported; minimal web JS for browser-only functionality.
 - Expose public JSON/API and MCP from the same validated published projection. Provide stable canonical resource URLs, source attribution, dates/uncertainty, deterministic search and pagination. Never serve draft, authenticated, internal or private data via public endpoint, PWA cache or AI tool.
@@ -48,7 +48,7 @@ Every published item has provenance; use explicit unknown values; never backfill
 | [M08 Authenticated experience](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/8) | P3 | Approved identity/data policy; public MVP | OIDC/roles, private data isolation, anonymous regression |
 | [M09 A2A interoperability](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/9) | P3 | M04/M06 + justified use case | Evidence-based go/no-go; verified client if implemented |
 
-MVP is M01–M06. M03–M05 can proceed in separate lanes once dependencies exist. Each milestone has one outcome issue; sub-issues are only added for concrete independently deliverable work. Avoid duplicated trackers. P0 reserved for security/production emergencies. Dates and effort are TBD until evidence and scope exist.
+MVP is M01–M06. M03–M05 can proceed in separate lanes once dependencies exist. Each milestone groups independently verifiable work items. Keep the original issue as the acceptance checklist. Assign each item a scope, dependency, owner and testable result. Link evidence back to it. P0 reserved for security/production emergencies. Dates and effort are TBD until evidence and scope exist.
 
 ## Engineering and governance
 
@@ -56,6 +56,7 @@ Apply the Jamula repository playbook even though this repo lives in a personal a
 - Pinned supported SDK and dependencies, nullable C#, analyzers and warnings as errors; use .NET first, avoid unnecessary package/framework complexity.
 - Target >=95% line and >=95% branch coverage per executable component and aggregate. Enforce real exact-head instrumented reports, negative paths, reproducible build/tests, CodeQL/dependency/secret scanning where available. Stricter effective policies always win. CI p50 <75s is a measured objective, not a gate waiver.
 - Small isolated PRs; single integration owner, independent exact-head review, no bypass, squash integration into protected main, verified checks and post-merge validation. Review proposed repo controls separately; do not imply enforcement until proven.
+- Use MSTest on the pinned .NET SDK. Preserve discovery counts and per-module coverage during dependency updates. Aspire is optional for local orchestration of the web and API when needed.
 - OpenTelemetry traces/metrics/logs with content-free minimum data, correlation and bounded retention; no private user data, secrets, raw prompts or cross-repo export. No added recurring cost without approval; unknown usage/capacity blocks optional autonomous or paid operations.
 - Plan SoftwareFactory enrollment as disabled-at-rest, pinned, independent repo-owned workflows only after verification; no live go, dispatch, autonomous merge, consumer telemetry export or billing changes without explicit repo-scoped authorization and established upstream readiness. Existing issue/PR tracker remains authoritative.
 - Release 0.1.0 pre-MVP; build/test/review/merge/deploy/accept separated. GitHub Actions with immutable pinned actions, least privileges, trusted release artifact and rollback. Owner-approved Azure release, no forced deployment or DNS changes.

@@ -1,0 +1,29 @@
+name: Work item
+description: Track one independently verifiable change within a milestone
+title: "[MNN] "
+body:
+  - type: input
+    id: tracker
+    attributes:
+      label: Acceptance issue and milestone
+      placeholder: "Part of #2, M02"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Deliverable, priority and owner
+    validations:
+      required: true
+  - type: textarea
+    id: prerequisites
+    attributes:
+      label: Dependencies and parallel work
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and verification evidence
+    validations:
+      required: true
