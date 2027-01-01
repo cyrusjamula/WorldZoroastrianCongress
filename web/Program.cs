@@ -7,10 +7,14 @@ namespace Wzc.Web;
 
 public static class ArchiveHost
 {
-    public static Task Main(string[] args) => Start(WebAssemblyHostBuilder.CreateDefault(args));
-
-    private static Task Start(WebAssemblyHostBuilder builder)
+    public static Task Main(string[] args)
     {
+        if (!OperatingSystem.IsBrowser())
+        {
+            throw new PlatformNotSupportedException("The public archive requires a browser WebAssembly host.");
+        }
+
+        var builder = WebAssemblyHostBuilder.CreateDefault(args);
         Configure(builder.Services, builder.RootComponents);
         return builder.Build().RunAsync();
     }

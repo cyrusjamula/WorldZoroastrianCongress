@@ -9,6 +9,12 @@ namespace Wzc.Foundation.Tests;
 public sealed class CatalogueTests
 {
     [TestMethod]
+    public async Task BrowserHostRejectsServerExecution()
+    {
+        await Assert.ThrowsExactlyAsync<PlatformNotSupportedException>(() => ArchiveHost.Main([]));
+    }
+
+    [TestMethod]
     [DataRow("City", " ")]
     [DataRow("Access", "restricted")]
     [DataRow("Url", "http://example.org")]
