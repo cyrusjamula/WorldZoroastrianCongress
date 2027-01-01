@@ -20,6 +20,19 @@ const server = createServer((req,res)=>{
 await new Promise(done=>server.listen(4173,'127.0.0.1',done));
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
 try {
+  for (const width of [390,412]) {
+    const phone = await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+    await phone.goto(origin);
+    await phone.getByRole('searchbox').fill('Singapore');
+    await phone.locator('.list a').tap();
+    await phone.getByText(/Scheduled panel/).tap();
+    await phone.getByRole('heading',{name:/Scheduled panel/}).waitFor();
+    assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await phone.addScriptTag({content:axe.source});
+    assert.deepEqual(await phone.evaluate(async()=> (await window.axe.run()).violations.map(v=>v.id)),[]);
+    await phone.close();
+  }
+  console.log("Touch emulation passed");
   const context = await browser.newContext();
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -47,7 +60,7 @@ try {
   await search.fill('Bombay'); await count(4);
   await search.fill('missing'); await count(0);
   await page.getByRole('button',{name:'Reset'}).click(); await count(13);
-  await page.locator('select').selectOption('video-index'); await count(1);
+  await page.getByLabel('Filter by material').selectOption('video-index'); await count(1);
   await page.locator('.list a').focus(); await page.keyboard.press('Enter');
   await page.waitForURL('**/congress/wzc-10/');
   const urls=[...readFileSync(root+'/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
@@ -77,9 +90,11 @@ try {
   await page.getByRole('heading',{name:/Scheduled panel/}).waitFor();
   await context.setOffline(false);
   await page.locator('summary').click();
+  const other = await context.newPage();
+  await other.goto(origin+'/sources/');
   upgrade=true;
   await page.locator('#update').click();
-  await Promise.all([page.waitForEvent('load'),page.getByText('Apply update').click()]);
+  await Promise.all([other.waitForEvent('load'),page.waitForEvent('load'),page.getByText('Apply update').click()]);
   await page.waitForFunction(async()=> (await caches.keys()).some(k=>k.startsWith('wzc-public-update-')));
   await page.waitForLoadState();
   assert(await page.evaluate(async()=>{

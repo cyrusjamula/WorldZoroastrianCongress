@@ -2,9 +2,12 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <ExcludeByFile>**/obj/**/System.Text.Json.SourceGeneration/**/*.g.cs</ExcludeByFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Wzc.Foundation/Wzc.Foundation.csproj" />
+    <ProjectReference Include="../../web/Wzc.Web.csproj" />
+    <PackageReference Include="bunit" />
     <ProjectReference Include="../../src/Wzc.CoverageGate/Wzc.CoverageGate.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="MSTest.TestFramework" />

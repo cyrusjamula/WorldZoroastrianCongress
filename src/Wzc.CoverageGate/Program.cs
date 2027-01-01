@@ -30,11 +30,17 @@ public static class Program
         }
     }
 
+    private static readonly string[] ProductionRoots = ["src", "web"];
+
     public static bool Verify(string root, JsonElement report)
     {
-        var projects = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
+        var projects = ProductionRoots
+            .Select(folder => Path.Combine(root, folder))
+            .Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj", SearchOption.AllDirectories))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project) + ".dll",
-                project => Directory.EnumerateFiles(Path.GetDirectoryName(project)!, "*.cs", SearchOption.AllDirectories)
+                project => Directory.EnumerateFiles(Path.GetDirectoryName(project)!, "*", SearchOption.AllDirectories)
+                    .Where(path => Path.GetExtension(path) is ".cs" or ".razor")
                     .Where(path => !Path.GetRelativePath(Path.GetDirectoryName(project)!, path)
                         .Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
                     .ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);

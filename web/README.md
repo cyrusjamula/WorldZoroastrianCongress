@@ -22,6 +22,6 @@ The worker precaches a build-specific allowlist of HTML routes, compiled client 
 
 ## Acceptance
 
-The web host is published separately from the instrumented .NET solution. MSTest measures shared code. Chromium exercises the published UI and worker. Browser assertions are not a line or branch coverage measurement for Razor or JavaScript.
+MSTest and bUnit instrument the web project alongside the shared library and coverage gate. The coverage inventory includes Program.cs and Catalogue.razor. Chromium exercises the published UI and worker. Browser assertions do not measure JavaScript line or branch coverage.
 
 Before accepting #25, record physical device and OS versions, browser, install action, standalone launch, touch navigation, screen reader, offline search after restart, update and clear behavior on iOS and Android. Confirm direct deep links and MIME types on the eventual hosting candidate in M06.

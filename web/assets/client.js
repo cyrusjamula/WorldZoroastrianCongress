@@ -10,6 +10,11 @@ addEventListener('online', network);
 addEventListener('offline', network);
 const failed = () => { state.textContent = 'Unable to refresh. Saved records may be out of date.'; };
 async function enable() {
+  let controlled = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (controlled && navigator.serviceWorker.controller) location.reload();
+    controlled = Boolean(navigator.serviceWorker.controller);
+  });
   const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const offer = () => {
     state.textContent = 'New catalogue available.';
@@ -27,7 +32,6 @@ async function enable() {
   update.onclick = async () => {
     try {
       if (registration.waiting) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
         registration.waiting.postMessage('apply');
       } else {
         await registration.update();

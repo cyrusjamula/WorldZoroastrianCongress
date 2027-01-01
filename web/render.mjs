@@ -16,6 +16,7 @@ const citation = s => {
   if (new URL(s.Url).protocol !== 'https:') throw Error('Expected HTTPS');
   return `<a href="${esc(s.Url)}" rel="noreferrer">${esc(s.Publisher)} ↗</a> · Checked ${esc(s.CheckedOn)}`;
 };
+const correction = c => '<p>Correction · '+esc(c.Date)+' · '+esc(c.Note)+' '+citation(c.Citation)+'</p>';
 const urls = new Set();
 cpSync(new URL('./assets/',import.meta.url), root, {recursive:true});
 if (!existsSync(root+'/_framework/blazor.webassembly.js')) throw Error('Publish Blazor first');
@@ -55,12 +56,13 @@ for (const e of data) {
   page(path,name,`<a href="/">← All congresses</a><article><p class="label">Congress ${e.Edition}</p><h1>${esc(name)}</h1>
   <h2>Archive records</h2>${records.length?'<ul>'+records.map(link).join('')+'</ul>':'<p>No programme or session links have been verified for this edition yet.</p>'}
   <h2>Historical sources</h2>${e.Citations.map(s=>'<p>'+citation(s)+'</p>').join('')}
-  ${e.Corrections.map(c=>'<p>Correction · '+esc(c.Date)+' · '+esc(c.Note)+' '+citation(c.Citation)+'</p>').join('')}</article>`);
+  ${e.Corrections.map(correction).join('')}</article>`);
   for (const s of [...e.Citations,...records.map(r=>r.Citation),...e.Corrections.map(c=>c.Citation)]) sources.set(s.Id,s);
   for (const r of records) {
     const related=records.filter(x=>x.ParentId===r.Id || x.Id===r.ParentId);
     page(route(r.Kind,r.Id),heading(r)+' · '+name,`<a href="${path}">← ${esc(name)}</a><article><p class="label">${esc(r.Kind)} · ${esc(r.Evidence??'External resource')}</p>
     <h1>${esc(heading(r))}</h1><h2>Source</h2><p>${citation(r.Citation)}</p>
+    ${e.Corrections.filter(c=>c.TargetId===r.Id).map(correction).join('')}
     ${related.length?'<h2>Related records</h2><ul>'+related.map(link).join('')+'</ul>':''}</article>`);
   }
 }

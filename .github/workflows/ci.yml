@@ -49,7 +49,6 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
-          dotnet restore web/Wzc.Web.csproj --locked-mode
           dotnet publish web/Wzc.Web.csproj -c Release --no-restore -o "$RUNNER_TEMP/catalogue"
           npm ci --prefix web --ignore-scripts
           node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" http://127.0.0.1:4173
@@ -106,6 +105,4 @@ jobs:
           build-mode: manual
       - run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
       - run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
-      - run: dotnet restore web/Wzc.Web.csproj --locked-mode
-      - run: dotnet build web/Wzc.Web.csproj -c Release --no-restore
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
