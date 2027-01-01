@@ -1,0 +1,62 @@
+const notice = document.querySelector('#notice');
+const state = document.querySelector('#cache');
+const update = document.querySelector('#update');
+const clear = document.querySelector('#clear');
+const network = () => {
+  notice.textContent = navigator.onLine ? '' : 'Offline · Saved records may be out of date. External sources require a connection.';
+};
+network();
+addEventListener('online', network);
+addEventListener('offline', network);
+const failed = () => { state.textContent = 'Unable to refresh. Saved records may be out of date.'; };
+async function enable() {
+  const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const offer = () => {
+    state.textContent = 'New catalogue available.';
+    notice.textContent = 'New version available. Open Offline access below to update.';
+    update.textContent = 'Apply update';
+  };
+  if (registration.waiting) offer();
+  registration.onupdatefound = () => {
+    const worker = registration.installing;
+    worker.onstatechange = () => {
+      if (worker.state === 'installed' && registration.active) offer();
+      if (worker.state === 'redundant') failed();
+    };
+  };
+  update.onclick = async () => {
+    try {
+      if (registration.waiting) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
+        registration.waiting.postMessage('apply');
+      } else {
+        await registration.update();
+        state.textContent = registration.installing ? 'Downloading…' : 'No update found.';
+      }
+    } catch { failed(); }
+  };
+  clear.onclick = async () => {
+    try {
+      localStorage.setItem('wzc-disabled','yes');
+      await registration.unregister();
+      await Promise.all((await caches.keys()).filter(k=>k.startsWith('wzc-public-')).map(k=>caches.delete(k)));
+      state.textContent = 'Offline storage cleared. Reload when connected.';
+      update.textContent = 'Enable offline access';
+      update.onclick = resume;
+      clear.disabled = true;
+    } catch { state.textContent = 'Unable to clear offline storage.'; }
+  };
+  await navigator.serviceWorker.ready;
+  if (!registration.waiting && !clear.disabled) state.textContent = 'Catalogue saved for offline use.';
+}
+function resume() {
+  localStorage.removeItem('wzc-disabled');
+  location.reload();
+}
+try {
+  if (localStorage.getItem('wzc-disabled')) {
+    update.textContent = 'Enable offline access';
+    update.onclick = resume;
+    clear.disabled = true;
+  } else enable().catch(failed);
+} catch { failed(); }
