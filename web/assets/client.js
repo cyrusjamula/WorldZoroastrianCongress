@@ -2,8 +2,9 @@ const notice = document.querySelector('#notice');
 const state = document.querySelector('#cache');
 const update = document.querySelector('#update');
 const clear = document.querySelector('#clear');
+let pending = false;
 const network = () => {
-  notice.textContent = navigator.onLine ? '' : 'Offline · Saved records may be out of date. External sources require a connection.';
+  notice.textContent = navigator.onLine ? (pending ? 'New version available. Open Offline access below to update.' : '') : 'Offline · Saved records may be out of date. External sources require a connection.';
 };
 network();
 addEventListener('online', network);
@@ -19,7 +20,8 @@ async function enable() {
   const registration = current ?? await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const offer = () => {
     state.textContent = 'New catalogue available.';
-    notice.textContent = 'New version available. Open Offline access below to update.';
+    pending = true;
+    network();
     update.textContent = 'Apply update';
   };
   const observe = worker => {
@@ -48,6 +50,8 @@ async function enable() {
     try {
       await registration.unregister();
       await Promise.all((await caches.keys()).filter(k=>k.startsWith('wzc-public-')).map(k=>caches.delete(k)));
+      pending = false;
+      network();
       localStorage.setItem('wzc-disabled','yes');
       state.textContent = 'Offline storage cleared. Reload when connected.';
       update.textContent = 'Enable offline access';

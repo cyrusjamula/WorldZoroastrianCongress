@@ -105,6 +105,10 @@ try {
   assert(await other.evaluate(async()=>Boolean((await navigator.serviceWorker.getRegistration()).installing)));
   download.resolve();
   await other.waitForFunction(()=>document.querySelector('#update').textContent==='Apply update');
+  await context.setOffline(true);
+  await other.getByText(/Offline ·/).waitFor();
+  await context.setOffline(false);
+  await other.getByText(/New version available/).waitFor();
   await Promise.all([other.waitForEvent('load'),page.waitForEvent('load'),page.getByText('Apply update').click()]);
   await page.waitForFunction(async()=> (await caches.keys()).some(k=>k.startsWith('wzc-public-update-')));
   await page.waitForLoadState();
