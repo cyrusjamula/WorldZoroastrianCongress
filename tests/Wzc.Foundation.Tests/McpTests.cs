@@ -129,7 +129,7 @@ public sealed class McpTests
     [TestMethod]
     public async Task HttpBoundaryRejectsInvalidRequests()
     {
-        await using var app = ArchiveServer.Build(0, 8);
+        await using var app = ArchiveServer.Build(0, 3);
         await app.StartAsync();
         using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         const string path = "/api/mcp";
@@ -150,7 +150,42 @@ public sealed class McpTests
         Assert.AreEqual(HttpStatusCode.RequestEntityTooLarge, (await http.PostAsync(path, large)).StatusCode);
         Assert.AreEqual(HttpStatusCode.NotAcceptable, (await http.PostAsJsonAsync(path, "invalid")).StatusCode);
         Assert.AreEqual(HttpStatusCode.RequestEntityTooLarge, (await http.PostAsJsonAsync(path, new string('x', 17000))).StatusCode);
-        Assert.AreEqual(HttpStatusCode.TooManyRequests, (await http.GetAsync(path)).StatusCode);
+        Assert.AreEqual(HttpStatusCode.TooManyRequests, (await http.GetAsync("/health")).StatusCode);
         await app.StopAsync();
+    }
+
+    [TestMethod]
+    public void RejectsUnsafeCanonicalPaths()
+    {
+        var tools = new ArchiveTools(new Uri("https://example.org/"));
+        foreach (string bad in new[] { "", ".", "..", "//other.example", "https://other.example", "a/b", "%2f" })
+        {
+            Assert.ThrowsExactly<ModelContextProtocol.McpException>(() => tools.Canonical(bad, "valid"));
+            Assert.ThrowsExactly<ModelContextProtocol.McpException>(() => tools.Canonical("valid", bad));
+        }
+    }
+
+    [TestMethod]
+    public async Task StreamsUntilCumulativeLimit()
+    {
+        using var target = new MemoryStream();
+        using var output = new LimitedOutput(target);
+        Assert.IsFalse(output.CanRead);
+        Assert.IsFalse(output.CanSeek);
+        Assert.IsTrue(output.CanWrite);
+        Assert.ThrowsExactly<NotSupportedException>(() => output.Position = 0);
+        Assert.ThrowsExactly<NotSupportedException>(() => output.SetLength(0));
+        Assert.ThrowsExactly<NotSupportedException>(() => output.Seek(0, SeekOrigin.Begin));
+        Assert.ThrowsExactly<NotSupportedException>(() => output.Read([], 0, 0));
+        output.Write([1], 0, 1);
+        output.Flush();
+        Assert.AreEqual(1L, target.Length);
+        Func<byte[], int, int, CancellationToken, Task> arrayWrite = output.WriteAsync;
+        await arrayWrite(new byte[65535], 0, 65535, CancellationToken.None);
+        await output.FlushAsync();
+        Assert.AreEqual(65536L, output.Position);
+        Assert.AreEqual(target.Length, output.Length);
+        Assert.ThrowsExactly<ResponseLimitException>(() => output.Write([2], 0, 1));
+        Assert.AreEqual(65536L, target.Length);
     }
 }

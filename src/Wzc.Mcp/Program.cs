@@ -59,15 +59,16 @@ public static class ArchiveServer
             await next(context);
             Responses.Add(1, new KeyValuePair<string, object?>("status", context.Response.StatusCode));
         });
-        app.UseRateLimiter();
         app.UseRequestTimeouts();
+        app.Use(ValidateHeaders);
+        app.UseRateLimiter();
         app.Use(Guard);
         app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
         app.MapMcp("/api/mcp");
         return app;
     }
 
-    internal static async Task Guard(HttpContext context, RequestDelegate next)
+    private static async Task ValidateHeaders(HttpContext context, RequestDelegate next)
     {
         var request = context.Request;
         if (request.Host.Host != "127.0.0.1" ||
@@ -103,7 +104,13 @@ public static class ArchiveServer
             return;
         }
 
-        if (request.ContentLength is null)
+        await next(context);
+    }
+
+    internal static async Task Guard(HttpContext context, RequestDelegate next)
+    {
+        var request = context.Request;
+        if (request.Path != "/health" && request.ContentLength is null)
         {
             request.EnableBuffering();
             try
@@ -121,25 +128,63 @@ public static class ArchiveServer
 
         var response = context.Response;
         var original = response.Body;
-        using var buffer = new MemoryStream();
-        response.Body = buffer;
+        using var output = new LimitedOutput(original);
+        response.Body = output;
         try
         {
             await next(context);
+        }
+        catch (ResponseLimitException) when (!response.HasStarted)
+        {
+            response.Clear();
+            response.StatusCode = StatusCodes.Status502BadGateway;
         }
         finally
         {
             response.Body = original;
         }
+    }
+}
 
-        if (buffer.Length > 65536)
+internal sealed class ResponseLimitException : IOException;
+
+internal sealed class LimitedOutput(Stream target) : Stream
+{
+    private int written;
+
+    public override bool CanRead => false;
+    public override bool CanSeek => false;
+    public override bool CanWrite => true;
+    public override long Length => written;
+    public override long Position { get => written; set => throw new NotSupportedException(); }
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Flush() => target.Flush();
+    public override Task FlushAsync(CancellationToken cancellationToken) => target.FlushAsync(cancellationToken);
+
+    public override void Write(byte[] buffer, int offset, int count)
+    {
+        Reserve(count);
+        target.Write(buffer, offset, count);
+    }
+
+    public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        => WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        Reserve(buffer.Length);
+        return target.WriteAsync(buffer, cancellationToken);
+    }
+
+    private void Reserve(int count)
+    {
+        if ((uint)count > 65536 - written)
         {
-            response.Clear();
-            response.StatusCode = StatusCodes.Status502BadGateway;
-            return;
+            throw new ResponseLimitException();
         }
 
-        buffer.Position = 0;
-        await buffer.CopyToAsync(original, context.RequestAborted);
+        written += count;
     }
 }

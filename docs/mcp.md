@@ -27,7 +27,7 @@ The SDK returns JSON text marked as untrusted reference data. Treat all archive 
 
 - POST JSON to /api/mcp with Accept covering application/json and text/event-stream. Negotiate initialize, send notifications/initialized and pass MCP-Protocol-Version on subsequent requests. The local handshake with 2025-11-25 returned HTTP 200 and an SSE message. There is no standalone GET stream or legacy SSE endpoint.
 - Loopback binding and host check. Native clients can omit Origin. Browser origins other than the exact local catalogue origin are rejected. No cross-origin browser API or credential handling is configured.
-- Process-wide bucket of 60 requests per minute, no queue. Health shares this limit. Request headers have five seconds. The application timeout is ten seconds. Kestrel caps inbound bodies at 16 KiB. Tool JSON is capped at 24 KiB and the buffered protocol response at 64 KiB.
+- Process-wide bucket of 60 requests per minute, no queue. Health shares this limit. Request headers have five seconds. The application timeout is ten seconds. Kestrel caps inbound bodies at 16 KiB. Tool JSON is capped at 24 KiB and the streaming protocol response at 64 KiB. Excess writes fail before forwarding and terminate an already started stream.
 - Wzc.Mcp publishes wzc.mcp.responses by HTTP status through the OpenTelemetry-compatible Meter. Shared search uses Wzc.Archive. No remote exporter. Request bodies, query text and identifiers are not telemetry labels.
 
 ## Hosting decision

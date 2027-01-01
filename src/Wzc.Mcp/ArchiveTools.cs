@@ -57,7 +57,7 @@ public sealed class ArchiveTools
                 e.Year,
                 e.City,
                 e.Citations,
-                url = new Uri(site, $"congress/{e.Id}/"),
+                url = Canonical("congress", e.Id),
             }),
             nextOffset = page.Length > limit ? offset + limit : (int?)null,
         });
@@ -68,7 +68,7 @@ public sealed class ArchiveTools
     public string GetCongress(string id)
     {
         var entry = entries.SingleOrDefault(e => e.Id == id) ?? throw Missing();
-        return Result(new { entry, url = new Uri(site, $"congress/{entry.Id}/") });
+        return Result(new { entry, url = Canonical("congress", entry.Id) });
     }
 
     [McpServerTool(Name = "get_session", ReadOnly = true, OpenWorld = false)]
@@ -88,7 +88,7 @@ public sealed class ArchiveTools
                     congressId = entry.Id,
                     related,
                     corrections = entry.Corrections.Where(revision => targets.Contains(revision.TargetId)),
-                    url = new Uri(site, $"session/{session.Id}/"),
+                    url = Canonical("session", session.Id),
                 });
             }
         }
@@ -110,7 +110,7 @@ public sealed class ArchiveTools
                     resource,
                     congressId = entry.Id,
                     corrections = Corrections(entry, id),
-                    url = new Uri(site, $"{resource.Kind}/{resource.Id}/"),
+                    url = Canonical(resource.Kind, resource.Id),
                 });
             }
         }
@@ -135,5 +135,18 @@ public sealed class ArchiveTools
         }
 
         return System.Text.Encoding.UTF8.GetString(json);
+    }
+
+    internal Uri Canonical(string kind, string id)
+    {
+        static bool IsSlug(string value) => !string.IsNullOrEmpty(value)
+            && value.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
+
+        if (!IsSlug(kind) || !IsSlug(id))
+        {
+            throw new McpException("Invalid archive path.");
+        }
+
+        return new Uri(site, $"{kind}/{id}/");
     }
 }
