@@ -349,4 +349,32 @@ public sealed class McpTests
         Assert.AreEqual(HttpStatusCode.OK, health.StatusCode);
         await app.StopAsync(deadline.Token);
     }
+
+    [TestMethod]
+    public void MalformedSnapshotReferencesFailWithJsonErrors()
+    {
+        var entry = CongressIndex.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "congresses.v1.json")))[^1];
+        var detail = entry.Details[0];
+        var revision = new CongressIndex.Revision("revision", null!, new DateOnly(2026, 12, 31), "Note", entry.Citations[0]);
+        CongressIndex.Entry[] malformed =
+        [
+            entry with { Citations = null! },
+            entry with { Resources = null! },
+            entry with { Details = null! },
+            entry with { Corrections = null! },
+            entry with { Citations = [null!] },
+            entry with { Resources = [null!] },
+            entry with { Details = [null!] },
+            entry with { Corrections = [null!] },
+            entry with { Details = [detail with { Kind = null! }] },
+            entry with { Details = [detail with { ParentId = null! }] },
+            entry with { Details = [detail with { Citation = null! }] },
+            entry with { Citations = [entry.Citations[0] with { Url = null! }] },
+            entry with { Corrections = [revision] },
+        ];
+        foreach (var invalid in malformed)
+        {
+            Assert.ThrowsExactly<JsonException>(() => CongressIndex.ValidateSnapshot([invalid]));
+        }
+    }
 }

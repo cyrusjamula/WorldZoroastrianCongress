@@ -308,6 +308,14 @@ public static class CongressIndex
         _ => parent == "congress",
     };
 
+    private static void RequireRecords<T>(IReadOnlyList<T>? records) where T : class
+    {
+        if (records is null || records.Any(record => record is null))
+        {
+            throw new JsonException("Missing snapshot collection or record.");
+        }
+    }
+
     public static Entry[] ValidateSnapshot(Entry[]? entries)
     {
         if (entries is null || entries.Length == 0)
@@ -328,6 +336,10 @@ public static class CongressIndex
                 throw new JsonException("Congress without a host city.");
             }
 
+            RequireRecords(entry.Citations);
+            RequireRecords(entry.Resources);
+            RequireRecords(entry.Details);
+            RequireRecords(entry.Corrections);
             if (entry.Citations.Count == 0)
             {
                 throw new JsonException("Congress without public attribution.");
@@ -361,8 +373,9 @@ public static class CongressIndex
                 kinds.Add(item.Id, item.Kind);
             }
 
-            if (entry.Details.Any(item => !Depth.ContainsKey(item.Kind) || !ValidParent(item.Kind, kinds.GetValueOrDefault(item.ParentId))) ||
-                entry.Corrections.Any(change => !kinds.ContainsKey(change.TargetId)))
+            if (entry.Details.Any(item => item.Kind is null || item.ParentId is null ||
+                !Depth.ContainsKey(item.Kind) || !ValidParent(item.Kind, kinds.GetValueOrDefault(item.ParentId))) ||
+                entry.Corrections.Any(change => change.TargetId is null || !kinds.ContainsKey(change.TargetId)))
             {
                 throw new JsonException("Invalid snapshot relationship.");
             }
@@ -370,7 +383,7 @@ public static class CongressIndex
             var citations = entry.Citations.Concat(entry.Resources.Select(row => row.Citation))
                 .Concat(entry.Details.Select(row => row.Citation))
                 .Concat(entry.Corrections.Select(row => row.Citation));
-            if (citations.Any(source => !IsPublic(source)) ||
+            if (citations.Any(source => source?.Url is null || !IsPublic(source)) ||
                 entry.Details.Any(item => item.Evidence is not ("fact" or "editorial")))
             {
                 throw new JsonException("Ineligible public snapshot.");
