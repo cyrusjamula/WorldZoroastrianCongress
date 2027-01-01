@@ -45,6 +45,14 @@ jobs:
           set -o pipefail
           dotnet run --project src/Wzc.CoverageGate -c Release --no-build --no-restore -- "$GITHUB_WORKSPACE" "$RUNNER_TEMP/wzc-coverage/coverage.json" | tee -a "$GITHUB_STEP_SUMMARY"
           printf '%s\n' "$EXPECTED_SHA" > "$RUNNER_TEMP/wzc-coverage/tested-sha.txt"
+      - name: Publish and exercise public Blazor catalogue
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          dotnet publish web/Wzc.Web.csproj -c Release --no-restore -o "$RUNNER_TEMP/catalogue"
+          npm ci --prefix web --ignore-scripts
+          node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" http://127.0.0.1:4173
+          node web/check.mjs "$RUNNER_TEMP/catalogue/wwwroot"
       - name: Upload coverage evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

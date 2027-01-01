@@ -4,7 +4,7 @@
 
 An independent, open knowledge archive for the World Zoroastrian Congress (WZC), designed to collect, organise and link historical congress programmes, sessions, speakers, recordings, presentations, research, resolutions and related resources from 1960 onward.
 
-> **Project status: M01 accepted. M02 archive model and 13-edition seed merged.** Explore the [13 congresses and research gaps](archive/README.md). Track [engineering acceptance](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) and [archive validation](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2). The application, hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
+> **Project status: M01 accepted. M02 archive model and 13-edition seed merged.** Explore the [13 congresses and research gaps](archive/README.md). Track [engineering acceptance](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) and [archive validation](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/2). The [M03 public PWA](web/README.md) is available for local testing. The hosted MCP service, authentication, production deployment and SoftwareFactory activation are not implemented or verified. This is an independent community-history project, not an official representation of WZC.
 
 ## Vision
 
@@ -69,4 +69,4 @@ Corrections and publicly shareable source suggestions are welcome through [GitHu
 
 ## Getting started
 
-Install the pinned .NET 10 LTS SDK from `global.json`. Use MSTest for tests and OpenTelemetry for traces and metrics. Aspire is optional for local multi-service development. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Web/API/MCP hosts arrive in later milestones.
+Install the pinned .NET 10 LTS SDK from `global.json`. Use MSTest for tests and OpenTelemetry for traces and metrics. Aspire is optional for local multi-service development. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Follow the [browser verification steps](web/README.md) to publish and test locally.

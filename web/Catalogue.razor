@@ -1,0 +1,117 @@
+@using Wzc.Foundation
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@inject CongressIndex.Entry[] Entries
+
+<section aria-label="Search congresses">
+    <div class="controls">
+        <input type="search" aria-label="Search by city, year or topic" placeholder="Search by city, year or topic" @bind="term" @bind:event="oninput" />
+        <select aria-label="Filter by material" @bind="kind">
+            <option value="">All materials</option>
+            <option value="program">Programmes</option>
+            <option value="video-index">Session videos</option>
+            <option value="session">Sessions</option>
+        </select>
+        <select aria-label="Sort congresses" @bind="order">
+            <option value="recent">Newest first</option>
+            <option value="early">Oldest first</option>
+            <option value="city">City</option>
+        </select>
+        <button @onclick="Reset">Reset</button>
+    </div>
+    @{ var results = Results(); }
+    <p role="status">@Summary(results.Length) @FilterDescription()</p>
+    <ol class="list">
+        @foreach (var entry in results)
+        {
+            <li>
+                <a href="@($"congress/{entry.Id}/")">
+                    <strong>@entry.Year</strong>
+                    <span>@entry.City</span>
+                    <small>Edition @entry.Edition @Material(entry)</small>
+                    <span aria-hidden="true">↗</span>
+                </a>
+            </li>
+        }
+    </ol>
+</section>
+
+@code {
+    private string term = "";
+    private string kind = "";
+    private string order = "recent";
+
+    private CongressIndex.Entry[] Results()
+    {
+        var matches = CongressIndex.Search(Entries, term, kind);
+        if (order == "early")
+        {
+            return matches.OrderBy(entry => entry.Year).ToArray();
+        }
+
+        if (order == "city")
+        {
+            return matches.OrderBy(entry => entry.City, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(entry => entry.Year).ToArray();
+        }
+
+        return matches.OrderByDescending(entry => entry.Year).ToArray();
+    }
+
+    private string Summary(int count)
+    {
+        if (count == 0)
+        {
+            return "No matches. Try a different city or reset the filters.";
+        }
+
+        if (count == 1)
+        {
+            return "1 congress found";
+        }
+
+        return $"{count} of {Entries.Length} congresses";
+    }
+
+    private string FilterDescription()
+    {
+        if (kind == "program")
+        {
+            return "Showing congresses with programme links.";
+        }
+
+        if (kind == "video-index")
+        {
+            return "Video indexes link to external sites. Playback is not guaranteed.";
+        }
+
+        if (kind == "session")
+        {
+            return "Scheduled sessions may not have taken place.";
+        }
+
+        return string.Empty;
+    }
+
+    private static string Material(CongressIndex.Entry entry)
+    {
+        if (entry.Resources.Any(resource => resource.Kind == "program"))
+        {
+            return "· Programme";
+        }
+
+        if (entry.Resources.Any(resource => resource.Kind == "video-index"))
+        {
+            return "· Videos";
+        }
+
+        return string.Empty;
+    }
+
+    private void Reset()
+    {
+        term = "";
+        kind = "";
+        order = "recent";
+    }
+}

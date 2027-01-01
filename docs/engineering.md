@@ -28,7 +28,7 @@ The bootstrap hosted build exposed SDK Source Link's rejection of this repositor
 - Wzc.Foundation: archive validation, public projection, search and OpenTelemetry instruments.
 - Wzc.CoverageGate: .NET-only fail-closed source inventory, coverage and CLI; measured by the same Coverlet run as the foundation.
 - Wzc.Foundation.Tests: emitted spans, bounded metrics, missing listener, invalid operation and coverage gate boundary/CLI negative tests.
-- Web/PWA and API/MCP are planned for M03 and M04. Both consume the public projection.
+- Wzc.Web consumes the public projection. The gate inventories .cs and .razor files in web and src. Only generated System.Text.Json serializer boilerplate under obj is excluded from test instrumentation. MSTest and bUnit exercise the Razor component. Playwright checks browser startup, navigation and the offline worker. API/MCP is planned for M04.
 
 ## Observability
 

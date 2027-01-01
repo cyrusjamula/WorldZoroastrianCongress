@@ -75,6 +75,23 @@ public sealed class CoverageGateTests : IDisposable
     }
 
     [TestMethod]
+    public void RequiresRazorDocumentsInWebProject()
+    {
+        string web = Directory.CreateDirectory(Path.Combine(root, "web")).FullName;
+        File.WriteAllText(Path.Combine(web, "Site.csproj"), "<Project />");
+        string view = Path.Combine(web, "Index.razor");
+        File.WriteAllText(view, "<h1>Example</h1>");
+        Assert.AreEqual(1, Run());
+        report.Add("Site.dll", new JsonObject
+        {
+            [view] = new JsonObject { ["Example"] = new JsonObject { ["Render"] = CreateMethod(20) } },
+        });
+        Assert.AreEqual(0, Run());
+        File.WriteAllText(Path.Combine(web, "Other.razor"), "unmeasured");
+        Assert.AreEqual(1, Run());
+    }
+
+    [TestMethod]
     public void AcceptsMeasuredModulesAtThresholdAndIgnoresGeneratedOutput()
     {
         AddFile("Sample", Path.Combine("obj", "Generated.cs"));
