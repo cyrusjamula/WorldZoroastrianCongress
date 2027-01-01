@@ -29,10 +29,15 @@ public static class ArchiveHost
     public static CongressIndex.Entry[] ReadSnapshot(Stream stream)
     {
         var entries = CongressIndex.ValidateSnapshot(JsonSerializer.Deserialize(stream, PublicData.Default.EntryArray));
-        var routes = Enumerable.Range(1, 13).ToHashSet();
+        var routes = new HashSet<int>();
         foreach (var entry in entries)
         {
-            if (!routes.Remove(entry.Edition))
+            if (entry.Edition is < 1 or > 13)
+            {
+                throw new JsonException("Edition outside the v1 archive.");
+            }
+
+            if (!routes.Add(entry.Edition))
             {
                 throw new JsonException("Unexpected congress edition in public navigation.");
             }
@@ -42,11 +47,6 @@ public static class ArchiveHost
             {
                 throw new JsonException("Congress ID does not match its public route.");
             }
-        }
-
-        if (routes.Count != 0)
-        {
-            throw new JsonException("Incomplete public navigation.");
         }
 
         var ordered = entries.OrderBy(entry => entry.Edition).ToArray();

@@ -15,20 +15,29 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    public void AllowsPartialPublishedNavigation()
+    {
+        var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
+        entries.RemoveAt(0);
+        using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(entries.ToJsonString()));
+        Assert.HasCount(12, ArchiveHost.ReadSnapshot(input));
+    }
+
+    [TestMethod]
+    [DataRow("unknown")]
     [DataRow("year")]
-    [DataRow("missing")]
     [DataRow("duplicate")]
     [DataRow("unsafe")]
     public void RejectsBrokenNavigation(string fault)
     {
         var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
-        if (fault == "year")
+        if (fault == "unknown")
+        {
+            entries[0]!["Edition"] = 14;
+        }
+        else if (fault == "year")
         {
             entries[1]!["Year"] = 1960;
-        }
-        else if (fault == "missing")
-        {
-            entries.RemoveAt(0);
         }
         else if (fault == "duplicate")
         {
