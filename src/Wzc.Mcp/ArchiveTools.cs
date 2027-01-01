@@ -52,7 +52,11 @@ public sealed class ArchiveTools
         {
             items = page.Take(limit).Select(e => new
             {
-                e.Id, e.Edition, e.Year, e.City, e.Citations,
+                e.Id,
+                e.Edition,
+                e.Year,
+                e.City,
+                e.Citations,
                 url = new Uri(site, $"congress/{e.Id}/"),
             }),
             nextOffset = page.Length > limit ? offset + limit : (int?)null,
