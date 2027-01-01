@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Wzc.Foundation/Wzc.Foundation.csproj" />
+    <ProjectReference Include="../../src/Wzc.Mcp/Wzc.Mcp.csproj" />
     <ProjectReference Include="../../web/Wzc.Web.csproj" />
     <PackageReference Include="bunit" />
     <ProjectReference Include="../../src/Wzc.CoverageGate/Wzc.CoverageGate.csproj" />

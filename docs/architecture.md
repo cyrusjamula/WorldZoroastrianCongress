@@ -13,9 +13,9 @@ The versioned [catalogue](../archive/congresses.v1.json) is the editorial input.
 
 The repository is public. Keep private material out of Git entirely. Filtering is an editorial safeguard. See the [source and gaps register](../archive/README.md).
 
-## Planned consumers
+## Consumers
 
-M03 will use the public projection for Blazor routes, filters and versioned offline storage. M04 will expose the same records through bounded read-only MCP tools after testing Streamable HTTP compatibility. Neither consumer should parse the editorial input independently. M05 can research and stage source updates alongside both. M06 verifies the Azure Static Web Apps release and rollback.
+M03 uses the public projection for Blazor routes, filters and versioned offline storage. M04 exposes the same snapshot through [five read-only tools](mcp.md) over stateless Streamable HTTP on loopback. Managed Azure hosting remains unverified. Neither consumer should parse the editorial input independently. M05 can research and stage source updates alongside both. M06 verifies the Azure Static Web Apps release and rollback.
 
 Future authenticated storage must remain separate from public artifacts, caches and telemetry. Public browsing and discovery remain anonymous. A2A is conditional on a documented use case.
 

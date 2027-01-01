@@ -69,4 +69,6 @@ Corrections and publicly shareable source suggestions are welcome through [GitHu
 
 ## Getting started
 
+Try the [local read-only MCP endpoint](docs/mcp.md) for public catalogue discovery. Remote hosting remains unverified.
+
 Install the pinned .NET 10 LTS SDK from `global.json`. Use MSTest for tests and OpenTelemetry for traces and metrics. Aspire is optional for local multi-service development. Restore, build and test the solution using [the engineering guide](docs/engineering.md). See [M01 / #1](https://github.com/cyrusjamula/WorldZoroastrianCongress/issues/1) for acceptance evidence. Follow the [browser verification steps](web/README.md) to publish and test locally.
