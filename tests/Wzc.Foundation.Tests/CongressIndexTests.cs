@@ -186,6 +186,8 @@ public sealed class CongressIndexTests
         Assert.AreEqual(11, result.Count);
         Assert.AreEqual(3, result[0].Edition);
         Assert.IsEmpty(result.Single(x => x.Edition == 10).Resources);
+        Assert.IsEmpty(CongressIndex.Search(result, "1960"));
+        Assert.IsEmpty(CongressIndex.Search(result, "", "video-index"));
     }
 
     [TestMethod]
@@ -197,6 +199,12 @@ public sealed class CongressIndexTests
         Assert.AreEqual(13, CongressIndex.Search(entries, "DIASPORA").Single().Edition);
         Assert.HasCount(1, CongressIndex.Search(entries, "Dubai").Single().Citations);
         Assert.IsEmpty(CongressIndex.Search(entries, "unlisted"));
+        Assert.HasCount(13, CongressIndex.Search(entries, " "));
+        Assert.HasCount(4, CongressIndex.Search(entries, " bombay "));
+        Assert.AreEqual(10, CongressIndex.Search(entries, "VIDEO", "video-index").Single().Edition);
+        Assert.AreEqual(13, CongressIndex.Search(entries, "2026", "session").Single().Edition);
+        Assert.AreEqual(13, CongressIndex.Search(entries, "", "program").Single().Edition);
+        Assert.IsEmpty(CongressIndex.Search(entries, "Dubai", "program"));
     }
 
     [TestMethod]

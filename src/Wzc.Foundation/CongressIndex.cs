@@ -158,9 +158,17 @@ public static class CongressIndex
         ["claim"] = 4,
     };
 
-    public static IEnumerable<Entry> Search(IEnumerable<Entry> entries, string term) =>
-        Observe(ArchiveOperation.Retrieval, () => entries.Where(entry => entry.City.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            entry.Details.Any(item => item.Text.Contains(term, StringComparison.OrdinalIgnoreCase))).ToArray());
+    public static IEnumerable<Entry> Search(IEnumerable<Entry> entries, string term, string kind = "")
+    {
+        var query = term.Trim();
+        return Observe(ArchiveOperation.Retrieval, () => entries.Where(entry =>
+            (kind.Length == 0 || entry.Resources.Any(resource => resource.Kind == kind) ||
+                entry.Details.Any(item => item.Kind == kind)) &&
+            (entry.City.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                entry.Year.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal) ||
+                entry.Resources.Any(resource => resource.Kind.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
+                entry.Details.Any(item => item.Text.Contains(query, StringComparison.OrdinalIgnoreCase)))).ToArray());
+    }
 
     private static T Observe<T>(ArchiveOperation operation, Func<T> execute)
     {
