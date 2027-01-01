@@ -41,6 +41,51 @@ public static class CongressIndex
     public static IReadOnlyList<Entry> Read(string json) =>
         Observe(ArchiveOperation.Validation, () => ReadCatalogue(json));
 
+    private sealed record Batch(Source[] Sources, Resource[] Resources, Detail[] Details, Correction[] Corrections);
+
+    public static IReadOnlyList<Entry> PreviewImport(string baseline, string batch)
+    {
+        var existing = JsonSerializer.Deserialize<Catalogue>(baseline, Options) ?? throw new JsonException("Missing baseline.");
+        var incoming = JsonSerializer.Deserialize<Batch>(batch, Options) ?? throw new JsonException("Missing batch.");
+        var merged = existing with
+        {
+            Sources = [.. existing.Sources, .. incoming.Sources],
+            Resources = [.. existing.Resources, .. incoming.Resources],
+            Details = [.. existing.Details, .. incoming.Details],
+            Corrections = [.. existing.Corrections, .. incoming.Corrections],
+        };
+
+        if (merged.Sources.Any(source => source is null || !source.Url.IsAbsoluteUri))
+        {
+            throw new JsonException("Expected an absolute source URL.");
+        }
+
+        var preview = Read(JsonSerializer.Serialize(merged, Options));
+        if (incoming.Sources.Any(source => !IsPublic(source)))
+        {
+            throw new JsonException("Import requires public, checked link-only sources.");
+        }
+
+        if (merged.Sources.DistinctBy(source => source.Url.GetComponents(UriComponents.AbsoluteUri, UriFormat.UriEscaped)).Count() != merged.Sources.Length ||
+            merged.Resources.DistinctBy(row => (row.CongressId, row.Kind, row.SourceId)).Count() != merged.Resources.Length)
+        {
+            throw new JsonException("Duplicate source URL or congress resource.");
+        }
+
+        var visible = preview.SelectMany(entry => entry.Resources.Select(row => row.Id)
+            .Concat(entry.Details.Select(row => row.Id))
+            .Concat(entry.Corrections.Select(row => row.Id))).ToHashSet(StringComparer.Ordinal);
+        var additions = incoming.Resources.Select(row => row.Id)
+            .Concat(incoming.Details.Select(row => row.Id))
+            .Concat(incoming.Corrections.Select(row => row.Id));
+        if (!visible.IsSupersetOf(additions))
+        {
+            throw new JsonException("Import contains unpublished records or ineligible citations.");
+        }
+
+        return preview;
+    }
+
     private static Entry[] ReadCatalogue(string json)
     {
         var data = JsonSerializer.Deserialize<Catalogue>(json, Options) ?? throw new JsonException("Missing catalogue.");
