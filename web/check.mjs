@@ -10,12 +10,13 @@ const origin = 'http://127.0.0.1:4173';
 const mime = {'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.json':'application/json'};
 let upgrade = false;
 const download = Promise.withResolvers();
+const started = Promise.withResolvers();
 const server = createServer(async (req,res)=>{
   const url = new URL(req.url,origin);
   const file = resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
   if (!file.startsWith(root+'/') || !statSync(file,{throwIfNoEntry:false})?.isFile()) return res.writeHead(404).end();
   res.setHeader('Content-Type',mime[extname(file)] || 'application/octet-stream');
-  if (upgrade && url.pathname === "/icon-512.png") await download.promise;
+  if (upgrade && url.pathname === "/icon-512.png") { started.resolve(); await download.promise; }
   const bytes = readFileSync(file);
   res.end(upgrade && url.pathname==='/sw.js' ? bytes.toString().replace('VERSION="','VERSION="update-') : bytes);
 });
@@ -95,12 +96,13 @@ try {
   const other = await context.newPage();
   upgrade=true;
   await page.locator('#update').click();
-  await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).installing));
+  await Promise.race([started.promise, new Promise((_,reject)=>setTimeout(()=>reject(Error("No update download")),15000).unref())]);
   await other.goto(origin+'/sources/');
   await other.locator('summary').click();
-  await other.getByText('Catalogue saved for offline use.').waitFor();
+  await other.waitForFunction(()=>document.querySelector('#update').onclick !== null);
+  assert(await other.evaluate(async()=>Boolean((await navigator.serviceWorker.getRegistration()).installing)));
   download.resolve();
-  await other.getByText('Apply update').waitFor();
+  await other.waitForFunction(()=>document.querySelector('#update').textContent==='Apply update');
   await Promise.all([other.waitForEvent('load'),page.waitForEvent('load'),page.getByText('Apply update').click()]);
   await page.waitForFunction(async()=> (await caches.keys()).some(k=>k.startsWith('wzc-public-update-')));
   await page.waitForLoadState();
@@ -114,6 +116,7 @@ try {
   await page.waitForFunction(async()=> (await caches.keys()).length===0);
   console.log('Passed',urls.length,'routes, four widths, axe, keyboard, search, manifest, offline, update and clear');
 } finally {
+  download.resolve();
   await browser.close();
   server.close();
 }

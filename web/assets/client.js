@@ -16,7 +16,7 @@ async function enable() {
     controlled = Boolean(navigator.serviceWorker.controller);
   });
   const current = await navigator.serviceWorker.getRegistration('/');
-  const registration = current?.installing ? current : await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const registration = current ?? await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const offer = () => {
     state.textContent = 'New catalogue available.';
     notice.textContent = 'New version available. Open Offline access below to update.';
