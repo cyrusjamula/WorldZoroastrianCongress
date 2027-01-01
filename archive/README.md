@@ -29,3 +29,15 @@ Each detail has id, kind, parentId, text, sourceId, evidence and publication. Us
 For corrections append id, targetId, date (ISO calendar day), note, sourceId and publication. Keep the target ID stable. Record an attributed explanation without repeating sensitive or withdrawn text. Only visible targets and eligible citations can expose a published correction.
 
 Regenerate the snapshot by serializing CongressIndex.Read output with System.Text.Json using default property names and indentation. Run the solution tests to compare the parsed JSON with the stored snapshot. Review both changes together. Tests use synthetic Q&A, speaker and correction fixtures only. The Singapore migration panel is listed as scheduled, based on the organiser's programme.
+
+## Dry-run import (#31)
+
+Start from a clean main checkout. Keep the candidate outside Git. Use a JSON object with four required arrays named sources, resources, details and corrections. Follow the v1 fields above and use [] for empty arrays. See the [synthetic example](../tests/Wzc.Foundation.Tests/ImportTests.cs). Only submit public, rights-reviewed metadata. Never supply private notes or event exports.
+
+```sh
+WZC_IMPORT_FILE=/absolute/path/batch.json dotnet test tests/Wzc.Foundation.Tests --filter FullyQualifiedName=Wzc.Foundation.Tests.ImportTests.PreviewCandidate --logger "console;verbosity=detailed"
+```
+
+A passing run prints aggregate preview totals. The .NET importer merges in memory, rejects duplicate IDs, repeated absolute URLs and repeated congress/kind/source tuples, checks eligibility and validates correction targets. Reuse existing source IDs. Submit dated corrections with new IDs instead of replacing historical rows. An error means stop and review the input. Compare summaries and check near-duplicates manually, including alternate URLs and translated titles.
+
+Publication is separate. Verify original citations, rights, dates, link outcomes and correction notes against the register. Append reviewed rows to the authoring arrays, regenerate the public snapshot and submit both in a dedicated PR. Require independent content review and green CI on the final commit. To undo a publication, revert both files together and revalidate. A preview never writes either file.
