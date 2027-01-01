@@ -49,7 +49,16 @@ public static class ArchiveHost
             throw new JsonException("Incomplete public navigation.");
         }
 
-        return entries;
+        var ordered = entries.OrderBy(entry => entry.Edition).ToArray();
+        for (int index = 1; index < ordered.Length; index++)
+        {
+            if (ordered[index].Year <= ordered[index - 1].Year)
+            {
+                throw new JsonException("Chronology conflicts with congress navigation.");
+            }
+        }
+
+        return ordered;
     }
 }
 

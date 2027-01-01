@@ -281,15 +281,7 @@ public static class CongressIndex
         foreach (var row in data.Details)
         {
             string? parent = kinds.GetValueOrDefault(row.ParentId);
-            bool valid = row.Kind switch
-            {
-                "speaker" or "question" => parent == "session",
-                "topic" => parent is "session" or "congress",
-                "answer" => parent == "question",
-                "claim" => parent is not (null or "claim"),
-                _ => parent == "congress",
-            };
-            if (!valid)
+            if (!ValidParent(row.Kind, parent))
             {
                 throw new JsonException("Invalid detail relationship.");
             }
@@ -307,6 +299,15 @@ public static class CongressIndex
         }
     }
 
+    private static bool ValidParent(string kind, string? parent) => kind switch
+    {
+        "speaker" or "question" => parent == "session",
+        "topic" => parent is "session" or "congress",
+        "answer" => parent == "question",
+        "claim" => parent is not (null or "claim"),
+        _ => parent == "congress",
+    };
+
     public static Entry[] ValidateSnapshot(Entry[]? entries)
     {
         if (entries is null || entries.Length == 0)
@@ -317,7 +318,7 @@ public static class CongressIndex
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in entries)
         {
-            if (entry is null || !ids.Add(entry.Id))
+            if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || !ids.Add(entry.Id))
             {
                 throw new JsonException("Missing or duplicate congress.");
             }
@@ -330,6 +331,32 @@ public static class CongressIndex
             if (entry.Citations.Count == 0)
             {
                 throw new JsonException("Congress without public attribution.");
+            }
+
+            var kinds = new Dictionary<string, string>(StringComparer.Ordinal) { [entry.Id] = "congress" };
+            foreach (var id in entry.Resources.Select(link => link.Id).Concat(entry.Details.Select(item => item.Id))
+                .Concat(entry.Corrections.Select(change => change.Id)))
+            {
+                if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+                {
+                    throw new JsonException("Invalid snapshot identifier.");
+                }
+            }
+
+            foreach (var resource in entry.Resources)
+            {
+                kinds.Add(resource.Id, "resource");
+            }
+
+            foreach (var item in entry.Details)
+            {
+                kinds.Add(item.Id, item.Kind);
+            }
+
+            if (entry.Details.Any(item => !Depth.ContainsKey(item.Kind) || !ValidParent(item.Kind, kinds.GetValueOrDefault(item.ParentId))) ||
+                entry.Corrections.Any(change => !kinds.ContainsKey(change.TargetId)))
+            {
+                throw new JsonException("Invalid snapshot relationship.");
             }
 
             var citations = entry.Citations.Concat(entry.Resources.Select(row => row.Citation))

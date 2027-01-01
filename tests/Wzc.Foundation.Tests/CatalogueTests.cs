@@ -15,13 +15,18 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    [DataRow("year")]
     [DataRow("missing")]
     [DataRow("duplicate")]
     [DataRow("unsafe")]
     public void RejectsBrokenNavigation(string fault)
     {
         var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
-        if (fault == "missing")
+        if (fault == "year")
+        {
+            entries[1]!["Year"] = 1960;
+        }
+        else if (fault == "missing")
         {
             entries.RemoveAt(0);
         }
