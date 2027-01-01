@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Wzc.Web;
 
@@ -102,6 +103,17 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    public async Task PartialCatalogueOnlyOffersAvailableMaterialFilters()
+    {
+        await using var context = new BunitContext();
+        using var input = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "public.v1.json"));
+        var entries = ArchiveHost.ReadSnapshot(input);
+        context.Services.AddSingleton(entries.Where(e => e.Resources.Count == 0 && e.Details.Count == 0).ToArray());
+        var page = context.Render<Catalogue>();
+        Assert.HasCount(1, page.FindAll("select[aria-label='Filter by material'] option"));
+    }
+
+    [TestMethod]
     public async Task SearchFilterAndResetRenderPublishedRecords()
     {
         await using var context = new BunitContext();
@@ -124,6 +136,7 @@ public sealed class CatalogueTests
         Assert.IsEmpty(page.FindAll("li"));
         page.Find("input").Input("");
         var filter = page.Find("select[aria-label=\"Filter by material\"]");
+        Assert.HasCount(4, filter.QuerySelectorAll("option"));
         filter.Change("video-index");
         Assert.Contains("Playback", page.Markup);
         filter.Change("session");

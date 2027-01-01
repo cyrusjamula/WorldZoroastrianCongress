@@ -8,9 +8,10 @@
         <input type="search" aria-label="Search by city, year or topic" placeholder="Search by city, year or topic" @bind="term" @bind:event="oninput" />
         <select aria-label="Filter by material" @bind="kind">
             <option value="">All materials</option>
-            <option value="program">Programmes</option>
-            <option value="video-index">Session videos</option>
-            <option value="session">Sessions</option>
+            @foreach (var option in Materials())
+            {
+                <option value="@option.Key">@option.Label</option>
+            }
         </select>
         <select aria-label="Sort congresses" @bind="order">
             <option value="recent">Newest first</option>
@@ -40,6 +41,26 @@
     private string term = "";
     private string kind = "";
     private string order = "recent";
+
+    private IEnumerable<(string Key, string Label)> Materials()
+    {
+        var kinds = Entries.SelectMany(entry => entry.Resources)
+            .Select(resource => resource.Kind).ToHashSet(StringComparer.Ordinal);
+        if (kinds.Contains("program"))
+        {
+            yield return ("program", "Programmes");
+        }
+
+        if (kinds.Contains("video-index"))
+        {
+            yield return ("video-index", "Session videos");
+        }
+
+        if (Entries.Any(entry => entry.Details.Any(detail => detail.Kind == "session")))
+        {
+            yield return ("session", "Sessions");
+        }
+    }
 
     private CongressIndex.Entry[] Results()
     {
