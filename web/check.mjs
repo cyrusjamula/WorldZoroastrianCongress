@@ -130,6 +130,10 @@ try {
   assert(await page.evaluate(()=>localStorage.getItem('wzc-disabled')===null));
   await page.locator('#clear').click();
   await page.waitForFunction(async()=> (await caches.keys()).length===0);
+  await other.waitForFunction(()=>document.querySelector('#clear').disabled);
+  await other.reload();
+  await other.waitForFunction(()=>document.querySelector('#clear').disabled);
+  assert(await other.evaluate(async()=>!(await navigator.serviceWorker.getRegistration()) && (await caches.keys()).length===0));
   console.log('Passed',urls.length,'routes, four widths, axe, keyboard, search, manifest, offline, update and clear');
 } finally {
   download.resolve();
