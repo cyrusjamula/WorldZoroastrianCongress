@@ -80,12 +80,14 @@ public sealed class ArchiveTools
             var session = entry.Details.SingleOrDefault(d => d.Kind == "session" && d.Id == id);
             if (session is not null)
             {
+                var related = Related(entry, id).ToArray();
+                var targets = related.Select(item => item.Id).Append(id).ToHashSet(StringComparer.Ordinal);
                 return Result(new
                 {
                     session,
                     congressId = entry.Id,
-                    related = Related(entry, id),
-                    corrections = Corrections(entry, id),
+                    related,
+                    corrections = entry.Corrections.Where(revision => targets.Contains(revision.TargetId)),
                     url = new Uri(site, $"session/{session.Id}/"),
                 });
             }

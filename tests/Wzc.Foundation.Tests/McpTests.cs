@@ -28,10 +28,13 @@ public sealed class McpTests
         var entry = CongressIndex.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "congresses.v1.json")))[^1];
         var correction = new CongressIndex.Revision("update", "session-east", new DateOnly(2026, 12, 31), "Session note", entry.Citations[0]);
         var second = correction with { Id = "another", TargetId = "wzc-13-program", Note = "Programme note" };
-        var tools = new ArchiveTools(new Uri("https://archive.example/"), [entry with { Corrections = [correction, second] }]);
+        var child = correction with { Id = "child", TargetId = "claim-east", Note = "Claim note" };
+        var tools = new ArchiveTools(new Uri("https://archive.example/"), [entry with { Corrections = [correction, second, child] }]);
         string session = tools.GetSession("session-east");
         string resource = tools.GetResource("wzc-13-program");
         Assert.Contains("Session note", session);
+        Assert.Contains("Claim note", session);
+        Assert.DoesNotContain("Claim note", resource);
         Assert.DoesNotContain("Programme note", session);
         Assert.Contains("Programme note", resource);
         Assert.DoesNotContain("Session note", resource);
@@ -138,7 +141,9 @@ public sealed class McpTests
         http.DefaultRequestHeaders.Host = null;
         http.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:4173");
         Assert.AreEqual(HttpStatusCode.OK, (await http.GetAsync("/health")).StatusCode);
-        Assert.AreEqual(HttpStatusCode.MethodNotAllowed, (await http.GetAsync(path)).StatusCode);
+        using var denied = await http.GetAsync(path);
+        Assert.AreEqual(HttpStatusCode.MethodNotAllowed, denied.StatusCode);
+        Assert.AreEqual("POST", denied.Content.Headers.Allow.Single());
         using var plain = new StringContent("invalid", Encoding.UTF8);
         Assert.AreEqual(HttpStatusCode.UnsupportedMediaType, (await http.PostAsync(path, plain)).StatusCode);
         using var large = new StringContent(new string('x', 17000), Encoding.UTF8, "application/json");

@@ -85,6 +85,7 @@ public static class ArchiveServer
 
         if (!HttpMethods.IsPost(request.Method))
         {
+            context.Response.Headers.Allow = "POST";
             context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
             return;
         }
