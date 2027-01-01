@@ -26,8 +26,31 @@ public static class ArchiveHost
         services.AddSingleton(ReadSnapshot(stream));
     }
 
-    public static CongressIndex.Entry[] ReadSnapshot(Stream stream) =>
-        CongressIndex.ValidateSnapshot(JsonSerializer.Deserialize(stream, PublicData.Default.EntryArray));
+    public static CongressIndex.Entry[] ReadSnapshot(Stream stream)
+    {
+        var entries = CongressIndex.ValidateSnapshot(JsonSerializer.Deserialize(stream, PublicData.Default.EntryArray));
+        var routes = Enumerable.Range(1, 13).ToHashSet();
+        foreach (var entry in entries)
+        {
+            if (!routes.Remove(entry.Edition))
+            {
+                throw new JsonException("Unexpected congress edition in public navigation.");
+            }
+
+            var route = FormattableString.Invariant($"wzc-{entry.Edition:00}");
+            if (entry.Id != route)
+            {
+                throw new JsonException("Congress ID does not match its public route.");
+            }
+        }
+
+        if (routes.Count != 0)
+        {
+            throw new JsonException("Incomplete public navigation.");
+        }
+
+        return entries;
+    }
 }
 
 [JsonSerializable(typeof(CongressIndex.Entry[]))]

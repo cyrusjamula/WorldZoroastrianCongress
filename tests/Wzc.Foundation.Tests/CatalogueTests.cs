@@ -15,6 +15,30 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    [DataRow("missing")]
+    [DataRow("duplicate")]
+    [DataRow("unsafe")]
+    public void RejectsBrokenNavigation(string fault)
+    {
+        var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
+        if (fault == "missing")
+        {
+            entries.RemoveAt(0);
+        }
+        else if (fault == "duplicate")
+        {
+            entries[1]!["Edition"] = entries[0]!["Edition"]!.GetValue<int>();
+        }
+        else
+        {
+            entries[0]!["Id"] = "../outside";
+        }
+
+        using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(entries.ToJsonString()));
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => ArchiveHost.ReadSnapshot(input));
+    }
+
+    [TestMethod]
     [DataRow("City", " ")]
     [DataRow("Access", "restricted")]
     [DataRow("Url", "http://example.org")]
