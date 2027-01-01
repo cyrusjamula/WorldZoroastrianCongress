@@ -1,4 +1,6 @@
+using System.Diagnostics.Metrics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Wzc.Foundation.Tests;
@@ -65,5 +67,71 @@ public sealed class ImportTests
         Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(Baseline, duplicate));
         Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport("null", Example));
         Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(Baseline, "null"));
+    }
+
+    [TestMethod]
+    public void ExistingRelativeLinkDoesNotBlockEligibleAddition()
+    {
+        var baseline = Baseline.Replace("https://wzcsg26.com/program-schedule/", "relative", StringComparison.Ordinal);
+        var preview = CongressIndex.PreviewImport(baseline, Example);
+        Assert.IsTrue(preview.Any(e => e.Resources.Any(r => r.Id == "programme")));
+        Assert.IsFalse(preview.Any(e => e.Resources.Any(r => r.Id == "wzc-13-program")));
+    }
+
+    [TestMethod]
+    [DataRow("resources")]
+    [DataRow("details")]
+    [DataRow("corrections")]
+    public void RejectsEachDraftIndependently(string collection)
+    {
+        var batch = JsonNode.Parse(Example)!;
+        batch[collection]![0]!["publication"] = "draft";
+        batch["corrections"]![0]!["targetId"] = "wzc-12";
+        Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(Baseline, batch.ToJsonString()));
+    }
+
+    [TestMethod]
+    [DataRow("details")]
+    [DataRow("corrections")]
+    public void RejectsHiddenBaselineReferences(string collection)
+    {
+        var baseline = JsonNode.Parse(Baseline)!;
+        baseline["details"]!.AsArray().Single(d => d!["id"]!.GetValue<string>() == "session-east")!["publication"] = "draft";
+        var batch = JsonNode.Parse(Example)!;
+        var detail = batch["details"]![0]!;
+        if (collection == "details")
+        {
+            detail["parentId"] = "session-east";
+            detail["kind"] = "question";
+            batch["corrections"]![0]!["targetId"] = "wzc-12";
+        }
+        else
+        {
+            batch["corrections"]![0]!["targetId"] = "session-east";
+        }
+
+        Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(baseline.ToJsonString(), batch.ToJsonString()));
+    }
+
+    [TestMethod]
+    public void RecordsOneOutcomeForEachCompleteImport()
+    {
+        using var listener = new MeterListener();
+        var outcomes = new List<string>();
+        listener.InstrumentPublished = (instrument, source) =>
+        {
+            if (instrument.Meter.Name == ArchiveTelemetry.InstrumentationName && instrument.Name == "wzc.archive.operations")
+            {
+                source.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+            outcomes.Add((string)tags.ToArray().Single(tag => tag.Key == "wzc.outcome").Value!));
+        listener.Start();
+        CongressIndex.PreviewImport(Baseline, Example);
+        Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(Baseline, "{"));
+        var duplicate = Example.Replace("https://example.org/program", "https://wzcsg26.com/", StringComparison.Ordinal);
+        Assert.ThrowsExactly<JsonException>(() => CongressIndex.PreviewImport(Baseline, duplicate));
+        Assert.AreEqual("success,failure,failure", string.Join(',', outcomes));
     }
 }

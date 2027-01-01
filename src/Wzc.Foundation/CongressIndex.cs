@@ -43,7 +43,10 @@ public static class CongressIndex
 
     private sealed record Batch(Source[] Sources, Resource[] Resources, Detail[] Details, Correction[] Corrections);
 
-    public static IReadOnlyList<Entry> PreviewImport(string baseline, string batch)
+    public static IReadOnlyList<Entry> PreviewImport(string baseline, string batch) =>
+        Observe(ArchiveOperation.Validation, () => PreviewBatch(baseline, batch));
+
+    private static Entry[] PreviewBatch(string baseline, string batch)
     {
         var existing = JsonSerializer.Deserialize<Catalogue>(baseline, Options) ?? throw new JsonException("Missing baseline.");
         var incoming = JsonSerializer.Deserialize<Batch>(batch, Options) ?? throw new JsonException("Missing batch.");
@@ -55,19 +58,17 @@ public static class CongressIndex
             Corrections = [.. existing.Corrections, .. incoming.Corrections],
         };
 
-        if (merged.Sources.Any(source => source is null || !source.Url.IsAbsoluteUri))
-        {
-            throw new JsonException("Expected an absolute source URL.");
-        }
-
-        var preview = Read(JsonSerializer.Serialize(merged, Options));
+        var preview = ReadCatalogue(JsonSerializer.Serialize(merged, Options));
         if (incoming.Sources.Any(source => !IsPublic(source)))
         {
             throw new JsonException("Import requires public, checked link-only sources.");
         }
 
-        if (merged.Sources.DistinctBy(source => source.Url.GetComponents(UriComponents.AbsoluteUri, UriFormat.UriEscaped)).Count() != merged.Sources.Length ||
-            merged.Resources.DistinctBy(row => (row.CongressId, row.Kind, row.SourceId)).Count() != merged.Resources.Length)
+        var urls = existing.Sources.Where(source => source.Url.IsAbsoluteUri)
+            .Select(source => source.Url.AbsoluteUri).ToHashSet(StringComparer.Ordinal);
+        var resources = existing.Resources.Select(row => (row.CongressId, row.Kind, row.SourceId)).ToHashSet();
+        if (incoming.Sources.Any(source => !urls.Add(source.Url.AbsoluteUri)) ||
+            incoming.Resources.Any(row => !resources.Add((row.CongressId, row.Kind, row.SourceId))))
         {
             throw new JsonException("Duplicate source URL or congress resource.");
         }
