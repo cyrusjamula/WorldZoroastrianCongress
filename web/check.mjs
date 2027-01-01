@@ -98,6 +98,8 @@ try {
   await page.locator('#update').click();
   await Promise.race([started.promise, new Promise((_,reject)=>setTimeout(()=>reject(Error("No update download")),15000).unref())]);
   await other.goto(origin+'/sources/');
+  const citations = await other.locator('article a').allTextContents();
+  assert.equal(new Set(citations).size,citations.length);
   await other.locator('summary').click();
   await other.waitForFunction(()=>document.querySelector('#update').onclick !== null);
   assert(await other.evaluate(async()=>Boolean((await navigator.serviceWorker.getRegistration()).installing)));
@@ -112,6 +114,16 @@ try {
     return keys.length===1 && (await cache.keys()).every(r=>!r.url.includes('?')&&!/archive\/|api\/|auth\//.test(r.url));
   }));
   if (!await page.locator('#clear').isVisible()) await page.locator('summary').click();
+  await page.evaluate(()=>{
+    const remove = caches.delete.bind(caches);
+    caches.delete = async key => {
+      caches.delete = remove;
+      throw new Error('Simulated storage failure: '+key);
+    };
+  });
+  await page.locator('#clear').click();
+  await page.getByText(/Unable to clear/).waitFor();
+  assert(await page.evaluate(()=>localStorage.getItem('wzc-disabled')===null));
   await page.locator('#clear').click();
   await page.waitForFunction(async()=> (await caches.keys()).length===0);
   console.log('Passed',urls.length,'routes, four widths, axe, keyboard, search, manifest, offline, update and clear');

@@ -46,14 +46,14 @@ async function enable() {
   };
   clear.onclick = async () => {
     try {
-      localStorage.setItem('wzc-disabled','yes');
       await registration.unregister();
       await Promise.all((await caches.keys()).filter(k=>k.startsWith('wzc-public-')).map(k=>caches.delete(k)));
+      localStorage.setItem('wzc-disabled','yes');
       state.textContent = 'Offline storage cleared. Reload when connected.';
       update.textContent = 'Enable offline access';
       update.onclick = resume;
       clear.disabled = true;
-    } catch { state.textContent = 'Unable to clear offline storage.'; }
+    } catch { state.textContent = 'Unable to clear offline storage. Try Clear offline data again.'; }
   };
   if (!registration.active) await navigator.serviceWorker.ready;
   if (!registration.waiting && !clear.disabled) state.textContent = 'Catalogue saved for offline use.';

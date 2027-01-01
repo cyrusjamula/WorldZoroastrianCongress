@@ -14,7 +14,8 @@ const slug = id => {
 const route = (kind,id) => slug(kind)+'/'+slug(id)+'/';
 const citation = s => {
   if (new URL(s.Url).protocol !== 'https:') throw Error('Expected HTTPS');
-  return `<a href="${esc(s.Url)}" rel="noreferrer">${esc(s.Publisher)} ↗</a> · Checked ${esc(s.CheckedOn)}`;
+  const name = new Map([["singapore-host","Congress homepage"],["singapore-program","Programme schedule"],["fezana-history","Historical retrospective"],["gczt-list","Congress chronology"],["mumbai-videos","Session video index"]]).get(s.Id) ?? s.Id;
+  return `<a href="${esc(s.Url)}" rel="noreferrer">${esc(s.Publisher)} · ${esc(name)} ↗</a> · Checked ${esc(s.CheckedOn)}`;
 };
 const correction = c => '<p>Correction · '+esc(c.Date)+' · '+esc(c.Note)+' '+citation(c.Citation)+'</p>';
 const urls = new Set();
