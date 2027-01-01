@@ -15,20 +15,25 @@ async function enable() {
     if (controlled && navigator.serviceWorker.controller) location.reload();
     controlled = Boolean(navigator.serviceWorker.controller);
   });
-  const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const current = await navigator.serviceWorker.getRegistration('/');
+  const registration = current?.installing ? current : await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const offer = () => {
     state.textContent = 'New catalogue available.';
     notice.textContent = 'New version available. Open Offline access below to update.';
     update.textContent = 'Apply update';
   };
-  if (registration.waiting) offer();
-  registration.onupdatefound = () => {
-    const worker = registration.installing;
-    worker.onstatechange = () => {
+  const observe = worker => {
+    if (!worker) return;
+    const changed = () => {
       if (worker.state === 'installed' && registration.active) offer();
       if (worker.state === 'redundant') failed();
     };
+    worker.addEventListener('statechange', changed);
+    changed();
   };
+  registration.onupdatefound = () => observe(registration.installing);
+  observe(registration.installing);
+  if (registration.waiting) offer();
   update.onclick = async () => {
     try {
       if (registration.waiting) {
@@ -50,7 +55,7 @@ async function enable() {
       clear.disabled = true;
     } catch { state.textContent = 'Unable to clear offline storage.'; }
   };
-  await navigator.serviceWorker.ready;
+  if (!registration.active) await navigator.serviceWorker.ready;
   if (!registration.waiting && !clear.disabled) state.textContent = 'Catalogue saved for offline use.';
 }
 function resume() {

@@ -9,11 +9,13 @@ const root = resolve(process.argv[2]);
 const origin = 'http://127.0.0.1:4173';
 const mime = {'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.json':'application/json'};
 let upgrade = false;
-const server = createServer((req,res)=>{
+const download = Promise.withResolvers();
+const server = createServer(async (req,res)=>{
   const url = new URL(req.url,origin);
   const file = resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
   if (!file.startsWith(root+'/') || !statSync(file,{throwIfNoEntry:false})?.isFile()) return res.writeHead(404).end();
   res.setHeader('Content-Type',mime[extname(file)] || 'application/octet-stream');
+  if (upgrade && url.pathname === "/icon-512.png") await download.promise;
   const bytes = readFileSync(file);
   res.end(upgrade && url.pathname==='/sw.js' ? bytes.toString().replace('VERSION="','VERSION="update-') : bytes);
 });
@@ -91,9 +93,14 @@ try {
   await context.setOffline(false);
   await page.locator('summary').click();
   const other = await context.newPage();
-  await other.goto(origin+'/sources/');
   upgrade=true;
   await page.locator('#update').click();
+  await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).installing));
+  await other.goto(origin+'/sources/');
+  await other.locator('summary').click();
+  await other.getByText('Catalogue saved for offline use.').waitFor();
+  download.resolve();
+  await other.getByText('Apply update').waitFor();
   await Promise.all([other.waitForEvent('load'),page.waitForEvent('load'),page.getByText('Apply update').click()]);
   await page.waitForFunction(async()=> (await caches.keys()).some(k=>k.startsWith('wzc-public-update-')));
   await page.waitForLoadState();
