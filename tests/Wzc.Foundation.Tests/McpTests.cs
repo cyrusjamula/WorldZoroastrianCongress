@@ -41,6 +41,24 @@ public sealed class McpTests
     }
 
     [TestMethod]
+    public void SessionIncludesNestedPublishedAnswersAndClaimCorrections()
+    {
+        var entry = CongressIndex.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "congresses.v1.json")))[^1];
+        var question = entry.Details[0] with { Id = "q", Kind = "question", ParentId = "session-east" };
+        var answer = question with { Id = "a", Kind = "answer", ParentId = "q", Text = "Published answer" };
+        var claim = answer with { Id = "c", Kind = "claim", ParentId = "a", Text = "Nested claim" };
+        var other = question with { Id = "another-session", Kind = "session", ParentId = entry.Id, Text = "Unrelated" };
+        var revision = new CongressIndex.Revision("fix", "c", new DateOnly(2026, 12, 31), "Nested correction", entry.Citations[0]);
+        var snapshot = entry with { Details = [claim, answer, other, .. entry.Details, question], Corrections = [revision] };
+        var tools = new ArchiveTools(new Uri("https://archive.example/"), [snapshot]);
+        string result = tools.GetSession("session-east");
+        Assert.Contains("Published answer", result);
+        Assert.Contains("Nested claim", result);
+        Assert.Contains("Nested correction", result);
+        Assert.DoesNotContain("Unrelated", result);
+    }
+
+    [TestMethod]
     public async Task SlowRequestsAreCancelled()
     {
         await using var app = ArchiveServer.Build(0);

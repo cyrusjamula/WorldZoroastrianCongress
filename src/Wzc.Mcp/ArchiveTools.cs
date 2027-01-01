@@ -118,8 +118,20 @@ public sealed class ArchiveTools
         throw Missing();
     }
 
-    private static IEnumerable<CongressIndex.Item> Related(CongressIndex.Entry entry, string id) =>
-        entry.Details.Where(d => d.ParentId == id);
+    private static IEnumerable<CongressIndex.Item> Related(CongressIndex.Entry entry, string id)
+    {
+        var children = entry.Details.ToLookup(item => item.ParentId, StringComparer.Ordinal);
+        var pending = new Queue<string>();
+        pending.Enqueue(id);
+        while (pending.TryDequeue(out var parent))
+        {
+            foreach (var child in children[parent])
+            {
+                yield return child;
+                pending.Enqueue(child.Id);
+            }
+        }
+    }
 
     private static IEnumerable<CongressIndex.Revision> Corrections(CongressIndex.Entry entry, string id) =>
         entry.Corrections.Where(c => c.TargetId == id);
