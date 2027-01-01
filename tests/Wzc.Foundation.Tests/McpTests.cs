@@ -277,6 +277,10 @@ public sealed class McpTests
         var detail = entry.Details[0];
         var revision = new CongressIndex.Revision("revision", entry.Id, new DateOnly(2026, 12, 31), "Correction", restricted);
         var site = new Uri("https://example.org/");
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Year = 0 }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Year = 2025 }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Resources = [entry.Resources[0] with { Kind = ".." }] }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Id = "../outside" }] }]));
         Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Id = "" }]));
         Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Id = "" }] }]));
         Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Kind = "invalid" }] }]));

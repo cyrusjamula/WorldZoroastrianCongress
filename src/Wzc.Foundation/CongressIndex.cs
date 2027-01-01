@@ -5,6 +5,7 @@ namespace Wzc.Foundation;
 
 public static class CongressIndex
 {
+    private static readonly int[] OpeningYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -133,10 +134,9 @@ public static class CongressIndex
             throw new JsonException("Version 1 requires editions 1 through 13.");
         }
 
-        int[] openingYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
         foreach (var item in editions.Values)
         {
-            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != openingYears[item.Edition - 1])
+            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != OpeningYears[item.Edition - 1])
             {
                 throw new JsonException("Edition identifier or opening year conflicts with the v1 chronology.");
             }
@@ -333,11 +333,19 @@ public static class CongressIndex
                 throw new JsonException("Congress without public attribution.");
             }
 
+            static bool UnsafeSegment(string value) => string.IsNullOrEmpty(value) ||
+                value.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c != '-');
+
+            if (entry.Resources.Any(resource => UnsafeSegment(resource.Kind)))
+            {
+                throw new JsonException("Invalid resource kind.");
+            }
+
             var kinds = new Dictionary<string, string>(StringComparer.Ordinal) { [entry.Id] = "congress" };
             foreach (var id in entry.Resources.Select(link => link.Id).Concat(entry.Details.Select(item => item.Id))
                 .Concat(entry.Corrections.Select(change => change.Id)))
             {
-                if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+                if (UnsafeSegment(id) || !ids.Add(id))
                 {
                     throw new JsonException("Invalid snapshot identifier.");
                 }
@@ -383,22 +391,13 @@ public static class CongressIndex
             }
 
             var route = FormattableString.Invariant($"wzc-{entry.Edition:00}");
-            if (entry.Id != route)
+            if (entry.Id != route || entry.Year != OpeningYears[entry.Edition - 1])
             {
                 throw new JsonException("Congress ID does not match its public route.");
             }
         }
 
-        var ordered = entries.OrderBy(entry => entry.Edition).ToArray();
-        for (int index = 1; index < ordered.Length; index++)
-        {
-            if (ordered[index].Year <= ordered[index - 1].Year)
-            {
-                throw new JsonException("Chronology conflicts with congress navigation.");
-            }
-        }
-
-        return ordered;
+        return entries.OrderBy(entry => entry.Edition).ToArray();
     }
 
     private static bool IsPublic(Source source) =>
