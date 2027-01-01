@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -232,5 +233,37 @@ public sealed class McpTests
         Assert.EndsWith("\n\n", Encoding.UTF8.GetString(bytes));
         await Assert.ThrowsAsync<IOException>(async () => Assert.Fail($"Unexpected read of {await stream.ReadAsync(bytes.AsMemory())} bytes."));
         await app.StopAsync();
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    public async Task CountsBoundedOutcomesEvenWhenProcessingThrows()
+    {
+        using var listener = new MeterListener();
+        var outcomes = new List<string>();
+        listener.InstrumentPublished = (instrument, source) =>
+        {
+            if (instrument.Meter.Name == "Wzc.Mcp" && instrument.Name == "wzc.mcp.responses")
+            {
+                source.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, count, tags, _) =>
+        {
+            Assert.AreEqual(1L, count);
+            Assert.AreEqual(1, tags.Length);
+            Assert.AreEqual("outcome", tags[0].Key);
+            outcomes.Add((string)tags[0].Value!);
+        });
+        listener.Start();
+        var context = new DefaultHttpContext();
+        foreach (int status in new[] { 200, 403, 502, 302 })
+        {
+            context.Response.StatusCode = status;
+            await ArchiveServer.Measure(context, _ => Task.CompletedTask);
+        }
+
+        await Assert.ThrowsExactlyAsync<IOException>(() => ArchiveServer.Measure(context, _ => throw new IOException()));
+        Assert.AreEqual("2xx,4xx,5xx,other,exception", string.Join(',', outcomes));
     }
 }

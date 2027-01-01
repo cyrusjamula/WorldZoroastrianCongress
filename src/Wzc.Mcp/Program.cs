@@ -54,11 +54,7 @@ public static class ArchiveServer
         });
 
         var app = builder.Build();
-        app.Use(async (context, next) =>
-        {
-            await next(context);
-            Responses.Add(1, new KeyValuePair<string, object?>("status", context.Response.StatusCode));
-        });
+        app.Use(Measure);
         app.UseRequestTimeouts();
         app.Use(ValidateHeaders);
         app.UseRateLimiter();
@@ -66,6 +62,26 @@ public static class ArchiveServer
         app.MapGet("/health", () => Results.Ok(new { status = "ready" }));
         app.MapMcp("/api/mcp");
         return app;
+    }
+
+    internal static async Task Measure(HttpContext context, RequestDelegate next)
+    {
+        string outcome = "exception";
+        try
+        {
+            await next(context);
+            outcome = (context.Response.StatusCode / 100) switch
+            {
+                2 => "2xx",
+                4 => "4xx",
+                5 => "5xx",
+                _ => "other",
+            };
+        }
+        finally
+        {
+            Responses.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+        }
     }
 
     private static async Task ValidateHeaders(HttpContext context, RequestDelegate next)
