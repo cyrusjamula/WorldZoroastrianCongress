@@ -307,6 +307,44 @@ public static class CongressIndex
         }
     }
 
+    public static Entry[] ValidateSnapshot(Entry[]? entries)
+    {
+        if (entries is null || entries.Length == 0)
+        {
+            throw new JsonException("Missing public catalogue.");
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in entries)
+        {
+            if (entry is null || !ids.Add(entry.Id))
+            {
+                throw new JsonException("Missing or duplicate congress.");
+            }
+
+            if (string.IsNullOrWhiteSpace(entry.City))
+            {
+                throw new JsonException("Congress without a host city.");
+            }
+
+            if (entry.Citations.Count == 0)
+            {
+                throw new JsonException("Congress without public attribution.");
+            }
+
+            var citations = entry.Citations.Concat(entry.Resources.Select(row => row.Citation))
+                .Concat(entry.Details.Select(row => row.Citation))
+                .Concat(entry.Corrections.Select(row => row.Citation));
+            if (citations.Any(source => !IsPublic(source)) ||
+                entry.Details.Any(item => item.Evidence is not ("fact" or "editorial")))
+            {
+                throw new JsonException("Ineligible public snapshot.");
+            }
+        }
+
+        return entries;
+    }
+
     private static bool IsPublic(Source source) =>
         source.Access == "public" && source.Rights == "link-only" && source.Url.IsAbsoluteUri &&
         source.Url.Scheme == Uri.UriSchemeHttps && source.Url.UserInfo.Length == 0 && source.LinkHealth == "page-found";

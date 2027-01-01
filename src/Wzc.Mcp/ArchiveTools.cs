@@ -14,14 +14,14 @@ public sealed class ArchiveTools
     internal ArchiveTools(Uri site, CongressIndex.Entry[] published)
     {
         this.site = site;
-        entries = published;
+        entries = CongressIndex.ValidateSnapshot(published);
     }
 
     public ArchiveTools(Uri site)
     {
         this.site = site;
         using var stream = typeof(ArchiveTools).Assembly.GetManifestResourceStream("public.json")!;
-        entries = JsonSerializer.Deserialize<CongressIndex.Entry[]>(stream)!;
+        entries = CongressIndex.ValidateSnapshot(JsonSerializer.Deserialize<CongressIndex.Entry[]>(stream));
     }
 
     [McpServerTool(Name = "list_congresses", ReadOnly = true, OpenWorld = false)]

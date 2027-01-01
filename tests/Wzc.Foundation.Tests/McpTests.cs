@@ -148,6 +148,7 @@ public sealed class McpTests
     [TestMethod]
     public async Task HttpBoundaryRejectsInvalidRequests()
     {
+        // ValidateHeaders runs before the limiter. Only health and the two chunked requests spend permits.
         await using var app = ArchiveServer.Build(0, 3);
         await app.StartAsync();
         using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -265,5 +266,20 @@ public sealed class McpTests
 
         await Assert.ThrowsExactlyAsync<IOException>(() => ArchiveServer.Measure(context, _ => throw new IOException()));
         Assert.AreEqual("2xx,4xx,5xx,other,exception", string.Join(',', outcomes));
+    }
+
+    [TestMethod]
+    public void RejectsIneligibleNestedSnapshotRecords()
+    {
+        var entry = CongressIndex.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "congresses.v1.json")))[^1];
+        var restricted = entry.Citations[0] with { Access = "restricted" };
+        var resource = entry.Resources[0] with { Citation = restricted };
+        var detail = entry.Details[0];
+        var revision = new CongressIndex.Revision("revision", entry.Id, new DateOnly(2026, 12, 31), "Correction", restricted);
+        var site = new Uri("https://example.org/");
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Resources = [resource] }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Corrections = [revision] }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Citation = restricted }] }]));
+        Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Evidence = "unverified" }] }]));
     }
 }
