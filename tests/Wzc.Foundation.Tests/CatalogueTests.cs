@@ -128,6 +128,7 @@ public sealed class CatalogueTests
         Assert.Contains("Bombay", page.Find("li").TextContent);
         page.Find("input").Input("Singapore");
         Assert.Contains("1 congress found", page.Markup);
+        Assert.Contains("· Programme · Sessions", page.Find("li").TextContent);
         page.Find("button").Click();
         Assert.HasCount(13, page.FindAll("li"));
         page.Find("input").Input("Bombay");

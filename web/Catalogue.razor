@@ -116,17 +116,23 @@
 
     private static string Material(CongressIndex.Entry entry)
     {
+        var labels = new List<string>();
         if (entry.Resources.Any(resource => resource.Kind == "program"))
         {
-            return "· Programme";
+            labels.Add("· Programme");
         }
 
         if (entry.Resources.Any(resource => resource.Kind == "video-index"))
         {
-            return "· Videos";
+            labels.Add("· Videos");
         }
 
-        return string.Empty;
+        if (entry.Details.Any(detail => detail.Kind == "session"))
+        {
+            labels.Add("· Sessions");
+        }
+
+        return string.Join(" ", labels);
     }
 
     private void Reset()
