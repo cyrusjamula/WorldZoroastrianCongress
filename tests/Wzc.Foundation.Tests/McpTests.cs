@@ -206,4 +206,31 @@ public sealed class McpTests
         Assert.ThrowsExactly<ResponseLimitException>(() => output.Write([2], 0, 1));
         Assert.AreEqual(65536L, target.Length);
     }
+
+    [TestMethod]
+    public async Task StartedEventStreamTerminatesWithoutForwardingExcessBytes()
+    {
+        await using var app = ArchiveServer.Build(0);
+        var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.MapPost("/stream", async (HttpContext context) =>
+        {
+            context.Response.ContentType = "text/event-stream";
+            await context.Response.WriteAsync("data: " + new string('a', 65528) + "\n\n");
+            await context.Response.Body.FlushAsync();
+            await received.Task.WaitAsync(context.RequestAborted);
+            await context.Response.WriteAsync("data: excess\n\n");
+        });
+        await app.StartAsync();
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/stream") { Content = JsonContent.Create(1) };
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        using var stream = await response.Content.ReadAsStreamAsync();
+        var bytes = new byte[65536];
+        await stream.ReadExactlyAsync(bytes);
+        received.SetResult();
+        Assert.EndsWith("\n\n", Encoding.UTF8.GetString(bytes));
+        await Assert.ThrowsAsync<IOException>(async () => Assert.Fail($"Unexpected read of {await stream.ReadAsync(bytes.AsMemory())} bytes."));
+        await app.StopAsync();
+    }
 }
