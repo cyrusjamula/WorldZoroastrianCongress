@@ -292,4 +292,61 @@ public sealed class McpTests
         Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Citation = restricted }] }]));
         Assert.ThrowsExactly<JsonException>(() => new ArchiveTools(site, [entry with { Details = [detail with { Evidence = "unverified" }] }]));
     }
+
+    [TestMethod]
+    public async Task NegotiatesStatelessEventsWithoutSdkClient()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var token = timeout.Token;
+        await using var app = ArchiveServer.Build(0);
+        await app.StartAsync(token);
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/json, text/event-stream");
+        const string path = "/api/mcp";
+        const string version = "2025-11-25";
+        using var reply = await http.PostAsJsonAsync(path, new
+        {
+            jsonrpc = "2.0",
+            id = 1,
+            method = "initialize",
+            @params = new { protocolVersion = version, capabilities = new { }, clientInfo = new { name = "probe", version = "1" } },
+        }, token);
+        Assert.AreEqual(HttpStatusCode.OK, reply.StatusCode);
+        Assert.IsFalse(reply.Headers.Contains("Mcp-Session-Id"));
+        Assert.AreEqual("text/event-stream", reply.Content.Headers.ContentType?.MediaType);
+        string body = await reply.Content.ReadAsStringAsync(token);
+        var data = body.Split('\n').Single(line => line.StartsWith("data:", StringComparison.Ordinal));
+        using var response = JsonDocument.Parse(data[5..]);
+        Assert.AreEqual(version, response.RootElement.GetProperty("result").GetProperty("protocolVersion").GetString());
+        http.DefaultRequestHeaders.Add("MCP-Protocol-Version", version);
+        using var notification = await http.PostAsJsonAsync(path, new { jsonrpc = "2.0", method = "notifications/initialized" }, token);
+        Assert.AreEqual(HttpStatusCode.Accepted, notification.StatusCode);
+        await app.StopAsync(token);
+    }
+
+    [TestMethod]
+    public async Task ClientDisconnectCancelsInFlightRequest()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var clientAbort = new CancellationTokenSource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var aborted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var app = ArchiveServer.Build(0);
+        app.MapPost("/pending", async (HttpContext context) =>
+        {
+            using var registration = context.RequestAborted.Register(() => aborted.TrySetResult());
+            started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+        });
+        await app.StartAsync(deadline.Token);
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+        var pending = http.PostAsJsonAsync("/pending", new { }, clientAbort.Token);
+        await started.Task.WaitAsync(deadline.Token);
+        await clientAbort.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => pending);
+        await aborted.Task.WaitAsync(TimeSpan.FromSeconds(5), deadline.Token);
+        using var health = await http.GetAsync("/health", deadline.Token);
+        Assert.AreEqual(HttpStatusCode.OK, health.StatusCode);
+        await app.StopAsync(deadline.Token);
+    }
 }
