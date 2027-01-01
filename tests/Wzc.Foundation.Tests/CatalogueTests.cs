@@ -24,6 +24,7 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    [DataRow("zero")]
     [DataRow("unknown")]
     [DataRow("year")]
     [DataRow("duplicate")]
@@ -31,7 +32,11 @@ public sealed class CatalogueTests
     public void RejectsBrokenNavigation(string fault)
     {
         var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
-        if (fault == "unknown")
+        if (fault == "zero")
+        {
+            entries[0]!["Edition"] = 0;
+        }
+        else if (fault == "unknown")
         {
             entries[0]!["Edition"] = 14;
         }
