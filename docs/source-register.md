@@ -19,6 +19,10 @@ Snapshot: 2026-12-31. These are public reference links discovered in the initial
 | 12 — New York, 2022 | [Official website](https://wzc2022.nyc/); [schedule](https://wzc2022.nyc/schedule/); [sessions and speakers](https://wzc2022.nyc/program/speakers/); [videos](https://wzc2022.nyc/video/); [photos](https://wzc2022.nyc/photo/); [reports](https://wzc2022.nyc/news/) |
 | 13 — Singapore, 2026 | [Official site](https://wzcsg26.com/); public programme/recordings/approved proceedings to inventory; attendee-only event content requires separate permission. |
 
+## Follow-up evidence
+
+[2027-01-01 programme, media and link audit](2027-01-01-audit.md) covers all 13 editions and distinguishes historical offers from verified playback.
+
 ## Repositories to search
 
 - [FEZANA Journal archive](https://fezana.org/publication/fj/journal-page/)
