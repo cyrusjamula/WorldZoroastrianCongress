@@ -24,7 +24,8 @@ await new Promise(done=>server.listen(4173,'127.0.0.1',done));
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
 try {
   for (const width of [390,412]) {
-    const phone = await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+    const mobile = await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true});
+    const phone = await mobile.newPage();
     await phone.goto(origin);
     await phone.getByRole('searchbox').fill('Singapore');
     await phone.locator('.list a').tap();
@@ -35,9 +36,8 @@ try {
     assert.deepEqual(await phone.evaluate(async()=> (await window.axe.run()).violations.map(v=>v.id)),[]);
     // Keep browser storage, discard the document, then open a fresh tab offline.
     await phone.waitForFunction(()=>navigator.serviceWorker.controller !== null);
-    const mobile = phone.context();
     const fresh = await mobile.newPage();
-    await phone.goto('about:blank');
+    await phone.close();
     await mobile.setOffline(true);
     assert((await fresh.goto(origin)).fromServiceWorker());
     await fresh.getByRole('searchbox').fill('Singapore');
