@@ -324,6 +324,7 @@ public static class CongressIndex
         }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        var attribution = new Dictionary<string, Source>(StringComparer.Ordinal);
         foreach (var entry in entries)
         {
             if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || !ids.Add(entry.Id))
@@ -383,11 +384,34 @@ public static class CongressIndex
             var citations = entry.Citations.Concat(entry.Resources.Select(row => row.Citation))
                 .Concat(entry.Details.Select(row => row.Citation))
                 .Concat(entry.Corrections.Select(row => row.Citation));
-            if (citations.Any(source => source?.Url is null || !IsPublic(source)) ||
-                entry.Details.Any(item => item.Evidence is not ("fact" or "editorial")))
+            foreach (var source in citations)
+            {
+                if (source?.Url is null || !IsPublic(source) || string.IsNullOrWhiteSpace(source.Id) ||
+                    string.IsNullOrWhiteSpace(source.Publisher) || source.CheckedOn == default)
+                {
+                    throw new JsonException("Incomplete or ineligible public attribution.");
+                }
+
+                if (attribution.TryGetValue(source.Id, out var previous) &&
+                    (previous != source || previous.Url.AbsoluteUri != source.Url.AbsoluteUri))
+                {
+                    throw new JsonException("Conflicting public attribution.");
+                }
+
+                attribution[source.Id] = source;
+            }
+
+            if (entry.Citations.DistinctBy(source => source.Id).Count() != entry.Citations.Count ||
+                entry.Details.Any(item => string.IsNullOrWhiteSpace(item.Text) || item.Evidence is not ("fact" or "editorial")) ||
+                entry.Corrections.Any(change => change.Date == default || string.IsNullOrWhiteSpace(change.Note)))
             {
                 throw new JsonException("Ineligible public snapshot.");
             }
+        }
+
+        if (ids.Overlaps(attribution.Keys))
+        {
+            throw new JsonException("Source and record identifiers overlap.");
         }
 
         var routes = new HashSet<int>();

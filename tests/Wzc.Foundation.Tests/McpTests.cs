@@ -377,4 +377,31 @@ public sealed class McpTests
             Assert.ThrowsExactly<JsonException>(() => CongressIndex.ValidateSnapshot([invalid]));
         }
     }
+
+    [TestMethod]
+    public void RejectsIncompleteSearchTextCorrectionsAndAttributionBeforeServing()
+    {
+        var entry = CongressIndex.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "congresses.v1.json")))[^1];
+        var detail = entry.Details[0];
+        var source = entry.Citations[0];
+        var revision = new CongressIndex.Revision("update", detail.Id, new DateOnly(2026, 12, 31), "Note", source);
+        CongressIndex.Entry[] malformed =
+        [
+            entry with { Details = [detail with { Text = null! }] },
+            entry with { Details = [detail with { Text = " " }] },
+            entry with { Corrections = [revision with { Date = default }] },
+            entry with { Corrections = [revision with { Note = null! }] },
+            entry with { Citations = [source, source] },
+            entry with { Citations = [source with { Id = " " }] },
+            entry with { Citations = [source with { Id = entry.Id }] },
+            entry with { Citations = [source with { Publisher = null! }] },
+            entry with { Citations = [source with { CheckedOn = default }] },
+            entry with { Details = [detail with { Citation = source with { Publisher = "Other" } }] },
+            entry with { Corrections = [revision with { Citation = source with { Url = new Uri(source.Url, "#other") } }] },
+        ];
+        foreach (var invalid in malformed)
+        {
+            Assert.ThrowsExactly<JsonException>(() => CongressIndex.ValidateSnapshot([invalid]));
+        }
+    }
 }
