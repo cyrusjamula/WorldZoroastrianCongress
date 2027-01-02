@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_sha:
-        description: 'Reviewed main commit SHA for the first public release'
+        description: 'Authorize this exact main SHA for one upload, even if main advances after reservation'
         required: true
         type: string
   pull_request:
@@ -175,7 +175,7 @@ jobs:
           cat client.log
           grep -Ei 'deployment_token|deployment token|api_token' client.log
   preserve:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    if: github.run_attempt == 1 && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
     needs: [build-test, secret-scan, codeql, rehearse]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -211,8 +211,17 @@ jobs:
           done
           cmp manifest.json recovery/manifest.json
           cmp site.tar recovery/site.tar
+      - name: Reserve the explicitly authorized revision once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          # Atomic create only. A prior reservation or an ambiguous failure blocks future attempts.
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/wzc-first-publication -f sha="$GITHUB_SHA" --silent
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    if: github.run_attempt == 1 && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
     needs: preserve
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -235,10 +244,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          docker pull mcr.microsoft.com/appsvc/staticappsclient@sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd
           # Bootstrap only. Never overwrite a deployed site, even after a rerun.
           curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/" -o homepage
           # Default Azure response inspected in Actions run 53270133423.
           echo '115e2e127ebac761445a826893e6770c5be4b66665cb8f73f1273f4e7fa4b04d  homepage' | sha256sum -c -
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const digest = data => createHash('sha256').update(data).digest('hex');
+          const expected = digest(readFileSync('homepage'));
+          const paths = new Set(Object.keys(JSON.parse(readFileSync('manifest.json')).files));
+          for (const path of [...paths]) if (path.endsWith('/index.html')) paths.add(path.slice(0,-10));
+          const queue = [...paths];
+          async function check() {
+            while (queue.length) {
+              const path = queue.pop();
+              const url = 'https://nice-flower-003746710.4.azurestaticapps.net/' + path.split('/').map(encodeURIComponent).join('/');
+              const result = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(10000), headers:{'Cache-Control':'no-cache'}});
+              if (result.status === 404) { await result.body?.cancel(); continue; }
+              if (result.status !== 200 || digest(Buffer.from(await result.arrayBuffer())) !== expected)
+                throw Error('Unexpected existing content or status at ' + path);
+            }
+          }
+          await Promise.all(Array.from({length:4},check));
+          NODE
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/wzc-first-publication" --jq .object.sha)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Publish verified static files
         env:
@@ -246,7 +278,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN"
-          docker run --rm --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
+          docker run --pull=never --rm --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
             --mount "type=bind,source=$PWD/site,target=/github/workspace/site,readonly" \
             -e GITHUB_WORKSPACE=/github/workspace -e GITHUB_REF -e GITHUB_SHA -e GITHUB_REPOSITORY \
             -e INPUT_ACTION=upload -e INPUT_APP_LOCATION=site -e INPUT_SKIP_APP_BUILD=true \
