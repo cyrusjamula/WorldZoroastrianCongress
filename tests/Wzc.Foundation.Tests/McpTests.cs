@@ -242,9 +242,10 @@ public sealed class McpTests
     {
         using var listener = new MeterListener();
         var outcomes = new List<string>();
+        var durations = new List<string>();
         listener.InstrumentPublished = (instrument, source) =>
         {
-            if (instrument.Meter.Name == "Wzc.Mcp" && instrument.Name == "wzc.mcp.responses")
+            if (instrument.Meter.Name == "Wzc.Mcp" && instrument.Name is "wzc.mcp.responses" or "wzc.mcp.duration")
             {
                 source.EnableMeasurementEvents(instrument);
             }
@@ -256,8 +257,19 @@ public sealed class McpTests
             Assert.AreEqual("outcome", tags[0].Key);
             outcomes.Add((string)tags[0].Value!);
         });
+        listener.SetMeasurementEventCallback<double>((instrument, seconds, tags, _) =>
+        {
+            Assert.AreEqual("s", instrument.Unit);
+            Assert.IsTrue(double.IsFinite(seconds) && seconds >= 0);
+            Assert.AreEqual(1, tags.Length);
+            Assert.AreEqual("outcome", tags[0].Key);
+            durations.Add((string)tags[0].Value!);
+        });
         listener.Start();
         var context = new DefaultHttpContext();
+        context.Request.Path = "/private-canary";
+        context.Request.QueryString = new QueryString("?q=private-canary");
+        context.Request.Headers.Authorization = "Bearer private-canary";
         foreach (int status in new[] { 200, 403, 502, 302 })
         {
             context.Response.StatusCode = status;
@@ -266,6 +278,7 @@ public sealed class McpTests
 
         await Assert.ThrowsExactlyAsync<IOException>(() => ArchiveServer.Measure(context, _ => throw new IOException()));
         Assert.AreEqual("2xx,4xx,5xx,other,exception", string.Join(',', outcomes));
+        CollectionAssert.AreEqual(outcomes, durations);
     }
 
     [TestMethod]
