@@ -159,12 +159,26 @@ jobs:
           cp site.tar recovery/
           printf 'invalid' >> recovery/manifest.json
           if verify_copy; then exit 1; fi
-  publish:
+      - name: Inspect the pinned public Azure action without executing it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Azure/static-web-apps-deploy
+          ref: 1a947af9992250f3bc2e68ad0754c0b0c11566c9
+          path: vendor-action
+          persist-credentials: false
+      - name: Check the deployment interface and report its entry point
+        working-directory: vendor-action
+        run: |
+          test "$(git rev-parse HEAD)" = "1a947af9992250f3bc2e68ad0754c0b0c11566c9"
+          for input in azure_static_web_apps_api_token action app_location output_location skip_app_build skip_api_build; do
+            grep -E "^[[:space:]]+$input:" action.yml
+          done
+          cat Dockerfile entrypoint.sh
+  preserve:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
     needs: [build-test, secret-scan, codeql, rehearse]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    concurrency: wzc-production
     permissions:
       contents: write
     steps:
@@ -178,7 +192,7 @@ jobs:
           mkdir site
           tar -xf site.tar -C site
           grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
-      - name: Preserve the first package as a draft and refuse replacements
+      - name: Preserve the first package as a draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -197,6 +211,30 @@ jobs:
           done
           cmp manifest.json recovery/manifest.json
           cmp site.tar recovery/site.tar
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    needs: preserve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: wzc-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-site
+      - name: Verify release identity and unpack only the site
+        run: |
+          test "$(jq -r .revision manifest.json)" = "$GITHUB_SHA"
+          test "$(sha256sum site.tar | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          mkdir site
+          tar -xf site.tar -C site
+          grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Refuse replacements and stale revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
           # Bootstrap only. Never overwrite a deployed site, even after a rerun.
           curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/" -o homepage
           # Default Azure response inspected in Actions run 53270133423.
