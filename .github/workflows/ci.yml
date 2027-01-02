@@ -170,7 +170,7 @@ jobs:
         working-directory: vendor-action
         run: |
           test "$(git rev-parse HEAD)" = "1a947af9992250f3bc2e68ad0754c0b0c11566c9"
-          for input in azure_static_web_apps_api_token action app_location output_location skip_app_build skip_api_build; do
+          for input in azure_static_web_apps_api_token action app_location output_location skip_app_build; do
             grep -E "^[[:space:]]+$input:" action.yml
           done
           cat Dockerfile entrypoint.sh
@@ -248,7 +248,6 @@ jobs:
           app_location: site
           output_location: ''
           skip_app_build: true
-          skip_api_build: true
       - name: Verify public files over HTTPS
         run: |
           for file in index.html sitemap.xml sw.js manifest.webmanifest; do
