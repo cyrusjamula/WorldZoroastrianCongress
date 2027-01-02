@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http.Timeouts;
@@ -9,6 +10,8 @@ public static class ArchiveServer
 {
     private static readonly Meter Meter = new("Wzc.Mcp");
     private static readonly Counter<long> Responses = Meter.CreateCounter<long>("wzc.mcp.responses");
+
+    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("wzc.mcp.duration", "s");
 
     public static async Task Main(string[] args)
     {
@@ -66,6 +69,7 @@ public static class ArchiveServer
 
     internal static async Task Measure(HttpContext context, RequestDelegate next)
     {
+        long start = Stopwatch.GetTimestamp();
         string outcome = "exception";
         try
         {
@@ -80,7 +84,9 @@ public static class ArchiveServer
         }
         finally
         {
-            Responses.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+            var tag = new KeyValuePair<string, object?>("outcome", outcome);
+            Responses.Add(1, tag);
+            Duration.Record(Stopwatch.GetElapsedTime(start).TotalSeconds, tag);
         }
     }
 
