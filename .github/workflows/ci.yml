@@ -1,5 +1,11 @@
 name: Engineering CI
 on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: 'Reviewed main commit SHA for the first public release'
+        required: true
+        type: string
   pull_request:
   push:
     branches: [main]
@@ -153,3 +159,103 @@ jobs:
           cp site.tar recovery/
           printf 'invalid' >> recovery/manifest.json
           if verify_copy; then exit 1; fi
+      - name: Check the pinned Microsoft client fails closed without credentials
+        run: |
+          set -euo pipefail
+          docker pull mcr.microsoft.com/appsvc/staticappsclient@sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd
+          if docker run --rm --network none --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
+            --mount "type=bind,source=$PWD/site,target=/github/workspace/site,readonly" \
+            -e GITHUB_WORKSPACE=/github/workspace -e GITHUB_REF -e GITHUB_SHA -e GITHUB_REPOSITORY \
+            -e INPUT_ACTION=upload -e INPUT_APP_LOCATION=site -e INPUT_SKIP_APP_BUILD=true \
+            -e INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN \
+            mcr.microsoft.com/appsvc/staticappsclient@sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd upload > client.log 2>&1; then
+            echo 'Unexpected success without credentials'
+            exit 1
+          fi
+          cat client.log
+          grep -Ei 'deployment_token|deployment token|api_token' client.log
+  preserve:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    needs: [build-test, secret-scan, codeql, rehearse]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-site
+      - name: Verify release identity and unpack only the site
+        run: |
+          test "$(jq -r .revision manifest.json)" = "$GITHUB_SHA"
+          test "$(sha256sum site.tar | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          mkdir site
+          tar -xf site.tar -C site
+          grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Preserve the first package as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="wzc-bootstrap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" site.tar manifest.json --draft --target "$GITHUB_SHA" --title "$tag" --notes "Static archive recovery package. Keep this draft for rollback."
+          # Read the authenticated draft inventory by ID, not the public tags endpoint.
+          id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id")
+          [[ "$id" =~ ^[0-9]+$ ]]
+          mkdir recovery
+          for file in site.tar manifest.json; do
+            asset=$(gh api "repos/$GH_REPO/releases/$id/assets" --jq ".[] | select(.name == \"$file\") | .id")
+            [[ "$asset" =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "recovery/$file"
+          done
+          cmp manifest.json recovery/manifest.json
+          cmp site.tar recovery/site.tar
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    needs: preserve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: wzc-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-site
+      - name: Verify release identity and unpack only the site
+        run: |
+          test "$(jq -r .revision manifest.json)" = "$GITHUB_SHA"
+          test "$(sha256sum site.tar | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          mkdir site
+          tar -xf site.tar -C site
+          grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Refuse replacements and stale revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Bootstrap only. Never overwrite a deployed site, even after a rerun.
+          curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/" -o homepage
+          # Default Azure response inspected in Actions run 53270133423.
+          echo '115e2e127ebac761445a826893e6770c5be4b66665cb8f73f1273f4e7fa4b04d  homepage' | sha256sum -c -
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Publish verified static files
+        env:
+          INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.WZC_SWA_DEPLOYMENT_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN"
+          docker run --rm --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
+            --mount "type=bind,source=$PWD/site,target=/github/workspace/site,readonly" \
+            -e GITHUB_WORKSPACE=/github/workspace -e GITHUB_REF -e GITHUB_SHA -e GITHUB_REPOSITORY \
+            -e INPUT_ACTION=upload -e INPUT_APP_LOCATION=site -e INPUT_SKIP_APP_BUILD=true \
+            -e INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN \
+            mcr.microsoft.com/appsvc/staticappsclient@sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd upload
+      - name: Verify public files over HTTPS
+        run: |
+          set -euo pipefail
+          for file in index.html sitemap.xml sw.js manifest.webmanifest; do
+            curl -fsS --max-time 30 --retry 3 "https://nice-flower-003746710.4.azurestaticapps.net/$file" -o "$RUNNER_TEMP/live-file"
+            cmp "site/$file" "$RUNNER_TEMP/live-file"
+          done
