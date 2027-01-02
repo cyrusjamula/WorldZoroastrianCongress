@@ -1,5 +1,6 @@
 name: Engineering CI
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -51,13 +52,13 @@ jobs:
         run: |
           dotnet publish web/Wzc.Web.csproj -c Release --no-restore -o "$RUNNER_TEMP/catalogue"
           npm ci --prefix web --ignore-scripts
-          node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" http://127.0.0.1:4173
+          node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" https://nice-flower-003746710.4.azurestaticapps.net
           node web/package-site.mjs "$RUNNER_TEMP/catalogue/wwwroot" "$RUNNER_TEMP/release" "$EXPECTED_SHA"
           node web/check.mjs "$RUNNER_TEMP/release/restored"
-      - name: Retain verified loopback package
+      - name: Retain verified static package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: loopback-site
+          name: verified-site
           path: |
             ${{ runner.temp }}/release/site.tar
             ${{ runner.temp }}/release/manifest.json
@@ -116,3 +117,34 @@ jobs:
       - run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
       - run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [build-test, secret-scan, codeql]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: wzc-production
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-site
+      - name: Verify release identity and unpack only the site
+        run: |
+          test "$(jq -r .revision manifest.json)" = "$GITHUB_SHA"
+          test "$(sha256sum site.tar | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          mkdir site
+          tar -xf site.tar -C site
+          grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Publish verified static files
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.WZC_SWA_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: site
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+      - name: Verify public files over HTTPS
+        run: |
+          for file in index.html sitemap.xml sw.js manifest.webmanifest; do
+            curl -fsS --max-time 30 --retry 3 "https://nice-flower-003746710.4.azurestaticapps.net/$file" | cmp "site/$file" -
+          done
