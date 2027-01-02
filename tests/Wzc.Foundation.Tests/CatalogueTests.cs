@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Wzc.Web;
 
@@ -12,6 +13,49 @@ public sealed class CatalogueTests
     public async Task BrowserHostRejectsServerExecution()
     {
         await Assert.ThrowsExactlyAsync<PlatformNotSupportedException>(() => ArchiveHost.Main([]));
+    }
+
+    [TestMethod]
+    public void AllowsPartialPublishedNavigation()
+    {
+        var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
+        entries.RemoveAt(0);
+        using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(entries.ToJsonString()));
+        Assert.HasCount(12, ArchiveHost.ReadSnapshot(input));
+    }
+
+    [TestMethod]
+    [DataRow("zero")]
+    [DataRow("unknown")]
+    [DataRow("year")]
+    [DataRow("duplicate")]
+    [DataRow("unsafe")]
+    public void RejectsBrokenNavigation(string fault)
+    {
+        var entries = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "public.v1.json")))!.AsArray();
+        if (fault == "zero")
+        {
+            entries[0]!["Edition"] = 0;
+        }
+        else if (fault == "unknown")
+        {
+            entries[0]!["Edition"] = 14;
+        }
+        else if (fault == "year")
+        {
+            entries[1]!["Year"] = 1960;
+        }
+        else if (fault == "duplicate")
+        {
+            entries[1]!["Edition"] = entries[0]!["Edition"]!.GetValue<int>();
+        }
+        else
+        {
+            entries[0]!["Id"] = "../outside";
+        }
+
+        using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(entries.ToJsonString()));
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => ArchiveHost.ReadSnapshot(input));
     }
 
     [TestMethod]
@@ -59,6 +103,17 @@ public sealed class CatalogueTests
     }
 
     [TestMethod]
+    public async Task PartialCatalogueOnlyOffersAvailableMaterialFilters()
+    {
+        await using var context = new BunitContext();
+        using var input = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "public.v1.json"));
+        var entries = ArchiveHost.ReadSnapshot(input);
+        context.Services.AddSingleton(entries.Where(e => e.Resources.Count == 0 && e.Details.Count == 0).ToArray());
+        var page = context.Render<Catalogue>();
+        Assert.HasCount(1, page.FindAll("select[aria-label='Filter by material'] option"));
+    }
+
+    [TestMethod]
     public async Task SearchFilterAndResetRenderPublishedRecords()
     {
         await using var context = new BunitContext();
@@ -73,6 +128,7 @@ public sealed class CatalogueTests
         Assert.Contains("Bombay", page.Find("li").TextContent);
         page.Find("input").Input("Singapore");
         Assert.Contains("1 congress found", page.Markup);
+        Assert.Contains("· Programme · Sessions", page.Find("li").TextContent);
         page.Find("button").Click();
         Assert.HasCount(13, page.FindAll("li"));
         page.Find("input").Input("Bombay");
@@ -81,6 +137,7 @@ public sealed class CatalogueTests
         Assert.IsEmpty(page.FindAll("li"));
         page.Find("input").Input("");
         var filter = page.Find("select[aria-label=\"Filter by material\"]");
+        Assert.HasCount(4, filter.QuerySelectorAll("option"));
         filter.Change("video-index");
         Assert.Contains("Playback", page.Markup);
         filter.Change("session");

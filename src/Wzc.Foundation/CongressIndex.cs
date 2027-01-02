@@ -5,6 +5,7 @@ namespace Wzc.Foundation;
 
 public static class CongressIndex
 {
+    private static readonly int[] OpeningYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -133,10 +134,9 @@ public static class CongressIndex
             throw new JsonException("Version 1 requires editions 1 through 13.");
         }
 
-        int[] openingYears = [1960, 1964, 1978, 1985, 1990, 1996, 2000, 2005, 2009, 2013, 2018, 2022, 2026];
         foreach (var item in editions.Values)
         {
-            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != openingYears[item.Edition - 1])
+            if (item.Id != FormattableString.Invariant($"wzc-{item.Edition:00}") || item.Year != OpeningYears[item.Edition - 1])
             {
                 throw new JsonException("Edition identifier or opening year conflicts with the v1 chronology.");
             }
@@ -281,15 +281,7 @@ public static class CongressIndex
         foreach (var row in data.Details)
         {
             string? parent = kinds.GetValueOrDefault(row.ParentId);
-            bool valid = row.Kind switch
-            {
-                "speaker" or "question" => parent == "session",
-                "topic" => parent is "session" or "congress",
-                "answer" => parent == "question",
-                "claim" => parent is not (null or "claim"),
-                _ => parent == "congress",
-            };
-            if (!valid)
+            if (!ValidParent(row.Kind, parent))
             {
                 throw new JsonException("Invalid detail relationship.");
             }
@@ -305,6 +297,144 @@ public static class CongressIndex
 
             Register(change.Id);
         }
+    }
+
+    private static bool ValidParent(string kind, string? parent) => kind switch
+    {
+        "speaker" or "question" => parent == "session",
+        "topic" => parent is "session" or "congress",
+        "answer" => parent == "question",
+        "claim" => parent is not (null or "claim"),
+        _ => parent == "congress",
+    };
+
+    private static void RequireRecords<T>(IReadOnlyList<T>? records) where T : class
+    {
+        if (records is null || records.Any(record => record is null))
+        {
+            throw new JsonException("Missing snapshot collection or record.");
+        }
+    }
+
+    public static Entry[] ValidateSnapshot(Entry[]? entries)
+    {
+        if (entries is null || entries.Length == 0)
+        {
+            throw new JsonException("Missing public catalogue.");
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var attribution = new Dictionary<string, Source>(StringComparer.Ordinal);
+        foreach (var entry in entries)
+        {
+            if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || !ids.Add(entry.Id))
+            {
+                throw new JsonException("Missing or duplicate congress.");
+            }
+
+            if (string.IsNullOrWhiteSpace(entry.City))
+            {
+                throw new JsonException("Congress without a host city.");
+            }
+
+            RequireRecords(entry.Citations);
+            RequireRecords(entry.Resources);
+            RequireRecords(entry.Details);
+            RequireRecords(entry.Corrections);
+            if (entry.Citations.Count == 0)
+            {
+                throw new JsonException("Congress without public attribution.");
+            }
+
+            static bool UnsafeSegment(string value) => string.IsNullOrEmpty(value) ||
+                value.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c != '-');
+
+            if (entry.Resources.Any(resource => UnsafeSegment(resource.Kind)))
+            {
+                throw new JsonException("Invalid resource kind.");
+            }
+
+            var kinds = new Dictionary<string, string>(StringComparer.Ordinal) { [entry.Id] = "congress" };
+            foreach (var id in entry.Resources.Select(link => link.Id).Concat(entry.Details.Select(item => item.Id))
+                .Concat(entry.Corrections.Select(change => change.Id)))
+            {
+                if (UnsafeSegment(id) || !ids.Add(id))
+                {
+                    throw new JsonException("Invalid snapshot identifier.");
+                }
+            }
+
+            foreach (var resource in entry.Resources)
+            {
+                kinds.Add(resource.Id, "resource");
+            }
+
+            foreach (var item in entry.Details)
+            {
+                kinds.Add(item.Id, item.Kind);
+            }
+
+            if (entry.Details.Any(item => item.Kind is null || item.ParentId is null ||
+                !Depth.ContainsKey(item.Kind) || !ValidParent(item.Kind, kinds.GetValueOrDefault(item.ParentId))) ||
+                entry.Corrections.Any(change => change.TargetId is null || !kinds.ContainsKey(change.TargetId)))
+            {
+                throw new JsonException("Invalid snapshot relationship.");
+            }
+
+            var citations = entry.Citations.Concat(entry.Resources.Select(row => row.Citation))
+                .Concat(entry.Details.Select(row => row.Citation))
+                .Concat(entry.Corrections.Select(row => row.Citation));
+            foreach (var source in citations)
+            {
+                if (source?.Url is null || !IsPublic(source) || string.IsNullOrWhiteSpace(source.Id) ||
+                    string.IsNullOrWhiteSpace(source.Publisher) || source.CheckedOn == default)
+                {
+                    throw new JsonException("Incomplete or ineligible public attribution.");
+                }
+
+                if (attribution.TryGetValue(source.Id, out var previous) &&
+                    (previous != source || previous.Url.AbsoluteUri != source.Url.AbsoluteUri))
+                {
+                    throw new JsonException("Conflicting public attribution.");
+                }
+
+                attribution[source.Id] = source;
+            }
+
+            if (entry.Citations.DistinctBy(source => source.Id).Count() != entry.Citations.Count ||
+                entry.Details.Any(item => string.IsNullOrWhiteSpace(item.Text) || item.Evidence is not ("fact" or "editorial")) ||
+                entry.Corrections.Any(change => change.Date == default || string.IsNullOrWhiteSpace(change.Note)))
+            {
+                throw new JsonException("Ineligible public snapshot.");
+            }
+        }
+
+        if (ids.Overlaps(attribution.Keys))
+        {
+            throw new JsonException("Source and record identifiers overlap.");
+        }
+
+        var routes = new HashSet<int>();
+        foreach (var entry in entries)
+        {
+            if (entry.Edition is < 1 or > 13)
+            {
+                throw new JsonException("Edition outside the v1 archive.");
+            }
+
+            if (!routes.Add(entry.Edition))
+            {
+                throw new JsonException("Unexpected congress edition in public navigation.");
+            }
+
+            var route = FormattableString.Invariant($"wzc-{entry.Edition:00}");
+            if (entry.Id != route || entry.Year != OpeningYears[entry.Edition - 1])
+            {
+                throw new JsonException("Congress ID does not match its public route.");
+            }
+        }
+
+        return entries.OrderBy(entry => entry.Edition).ToArray();
     }
 
     private static bool IsPublic(Source source) =>
