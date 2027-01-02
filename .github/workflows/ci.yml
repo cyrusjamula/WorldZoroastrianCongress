@@ -123,6 +123,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency: wzc-production
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
@@ -134,6 +136,21 @@ jobs:
           mkdir site
           tar -xf site.tar -C site
           grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Preserve the first package as a draft and refuse replacements
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="wzc-bootstrap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" site.tar manifest.json --draft --target "$GITHUB_SHA" --title "$tag" --notes "Static archive recovery package. Keep this draft for rollback."
+          gh release download "$tag" --dir recovery
+          cmp manifest.json recovery/manifest.json
+          cmp site.tar recovery/site.tar
+          # Bootstrap only. Never overwrite a deployed site, even after a rerun.
+          curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/?bootstrap=$GITHUB_RUN_ID" -o homepage
+          grep -F 'Congratulations on your new site!' homepage >/dev/null
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Publish verified static files
         uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9
         with:
