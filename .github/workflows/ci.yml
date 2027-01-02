@@ -55,11 +55,6 @@ jobs:
           node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" https://nice-flower-003746710.4.azurestaticapps.net
           node web/package-site.mjs "$RUNNER_TEMP/catalogue/wwwroot" "$RUNNER_TEMP/release" "$EXPECTED_SHA"
           node web/check.mjs "$RUNNER_TEMP/release/restored"
-      - name: Inspect Azure placeholder for review
-        run: |
-          curl -fsS --max-time 30 'https://nice-flower-003746710.4.azurestaticapps.net/' -o "$RUNNER_TEMP/homepage"
-          sha256sum "$RUNNER_TEMP/homepage"
-          grep -E '<title>|<h1|<h2|<h3' "$RUNNER_TEMP/homepage" | head -c 400
       - name: Retain verified static package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -153,8 +148,9 @@ jobs:
           cmp manifest.json recovery/manifest.json
           cmp site.tar recovery/site.tar
           # Bootstrap only. Never overwrite a deployed site, even after a rerun.
-          curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/?bootstrap=$GITHUB_RUN_ID" -o homepage
-          grep -F 'Congratulations on your new site!' homepage >/dev/null
+          curl -fsS --max-time 30 -H 'Cache-Control: no-cache' "https://nice-flower-003746710.4.azurestaticapps.net/" -o homepage
+          # Default Azure response inspected in Actions run 53270133423.
+          echo '115e2e127ebac761445a826893e6770c5be4b66665cb8f73f1273f4e7fa4b04d  homepage' | sha256sum -c -
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Publish verified static files
         uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9
