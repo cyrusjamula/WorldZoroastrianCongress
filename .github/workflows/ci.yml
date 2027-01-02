@@ -1,6 +1,11 @@
 name: Engineering CI
 on:
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: 'Reviewed main commit SHA for the first public release'
+        required: true
+        type: string
   pull_request:
   push:
     branches: [main]
@@ -117,9 +122,46 @@ jobs:
       - run: dotnet restore WorldZoroastrianCongress.slnx --locked-mode
       - run: dotnet build WorldZoroastrianCongress.slnx -c Release --no-restore
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+  rehearse:
+    needs: build-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: verified-site
+      - name: Verify release identity and unpack only the site
+        run: |
+          test "$(jq -r .revision manifest.json)" = "$RELEASE_SHA"
+          test "$(sha256sum site.tar | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          mkdir site
+          tar -xf site.tar -C site
+          grep -F 'https://nice-flower-003746710.4.azurestaticapps.net/' site/sitemap.xml >/dev/null
+      - name: Exercise recovery and detect corruption without production access
+        run: |
+          set -euo pipefail
+          mkdir recovery
+          cp site.tar manifest.json recovery/
+          verify_copy() {
+            cmp manifest.json recovery/manifest.json && cmp site.tar recovery/site.tar
+          }
+          verify_copy
+          tar -xf recovery/site.tar -C recovery
+          for file in index.html sitemap.xml sw.js manifest.webmanifest; do
+            cmp "site/$file" "recovery/$file"
+          done
+          printf 'invalid' >> recovery/site.tar
+          if verify_copy; then exit 1; fi
+          cp site.tar recovery/
+          printf 'invalid' >> recovery/manifest.json
+          if verify_copy; then exit 1; fi
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [build-test, secret-scan, codeql]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    needs: [build-test, secret-scan, codeql, rehearse]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency: wzc-production
@@ -144,7 +186,15 @@ jobs:
           set -euo pipefail
           tag="wzc-bootstrap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release create "$tag" site.tar manifest.json --draft --target "$GITHUB_SHA" --title "$tag" --notes "Static archive recovery package. Keep this draft for rollback."
-          gh release download "$tag" --dir recovery
+          # Read the authenticated draft inventory by ID, not the public tags endpoint.
+          id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id")
+          [[ "$id" =~ ^[0-9]+$ ]]
+          mkdir recovery
+          for file in site.tar manifest.json; do
+            asset=$(gh api "repos/$GH_REPO/releases/$id/assets" --jq ".[] | select(.name == \"$file\") | .id")
+            [[ "$asset" =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$asset" > "recovery/$file"
+          done
           cmp manifest.json recovery/manifest.json
           cmp site.tar recovery/site.tar
           # Bootstrap only. Never overwrite a deployed site, even after a rerun.
