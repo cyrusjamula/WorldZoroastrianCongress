@@ -33,7 +33,18 @@ try {
     assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await phone.addScriptTag({content:axe.source});
     assert.deepEqual(await phone.evaluate(async()=> (await window.axe.run()).violations.map(v=>v.id)),[]);
-    await phone.close();
+    // Keep browser storage, discard the document, then open a fresh tab offline.
+    await phone.waitForFunction(()=>navigator.serviceWorker.controller !== null);
+    const mobile = phone.context();
+    const fresh = await mobile.newPage();
+    await phone.goto('about:blank');
+    await mobile.setOffline(true);
+    assert((await fresh.goto(origin)).fromServiceWorker());
+    await fresh.getByRole('searchbox').fill('Singapore');
+    await fresh.locator('.list a').tap();
+    await fresh.getByText(/Scheduled panel/).tap();
+    await fresh.getByRole('heading',{name:/Scheduled panel/}).waitFor();
+    await mobile.close();
   }
   console.log("Touch emulation passed");
   const context = await browser.newContext();
@@ -94,6 +105,8 @@ try {
   await context.setOffline(false);
   await page.locator('summary').click();
   const other = await context.newPage();
+  const originalKeys = await page.evaluate(()=>caches.keys());
+  assert.equal(originalKeys.length,1);
   upgrade=true;
   await page.locator('#update').click();
   await Promise.race([started.promise, new Promise((_,reject)=>setTimeout(()=>reject(Error("No update download")),15000).unref())]);
@@ -117,6 +130,23 @@ try {
     const cache = await caches.open(keys[0]);
     return keys.length===1 && (await cache.keys()).every(r=>!r.url.includes('?')&&!/archive\/|api\/|auth\//.test(r.url));
   }));
+  if (!await page.locator('#clear').isVisible()) await page.locator('summary').click();
+  // Serve the original worker bytes again. Both clients must leave the newer cache.
+  upgrade=false;
+  await page.waitForFunction(()=>document.querySelector('#update').onclick !== null);
+  await page.evaluate(async()=> (await navigator.serviceWorker.ready).update());
+  await page.waitForFunction(()=>document.querySelector('#update').textContent==='Apply update');
+  await Promise.all([other.waitForEvent('load'),page.waitForEvent('load'),page.getByText('Apply update').click()]);
+  for (const client of [page,other]) {
+    await client.waitForFunction(async key=>{
+      const keys = await caches.keys();
+      return keys.length===1 && keys[0]===key;
+    },originalKeys[0]);
+  }
+  await context.setOffline(true);
+  assert((await page.goto(origin)).fromServiceWorker());
+  await search.fill('diaspora'); await count(1);
+  await context.setOffline(false);
   if (!await page.locator('#clear').isVisible()) await page.locator('summary').click();
   await page.evaluate(()=>{
     const remove = caches.delete.bind(caches);
