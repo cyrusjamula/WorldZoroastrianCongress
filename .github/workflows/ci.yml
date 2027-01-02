@@ -55,6 +55,11 @@ jobs:
           node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" https://nice-flower-003746710.4.azurestaticapps.net
           node web/package-site.mjs "$RUNNER_TEMP/catalogue/wwwroot" "$RUNNER_TEMP/release" "$EXPECTED_SHA"
           node web/check.mjs "$RUNNER_TEMP/release/restored"
+      - name: Inspect Azure placeholder for review
+        run: |
+          curl -fsS --max-time 30 'https://nice-flower-003746710.4.azurestaticapps.net/' -o "$RUNNER_TEMP/homepage"
+          sha256sum "$RUNNER_TEMP/homepage"
+          grep -E '<title>|<h1|<h2|<h3' "$RUNNER_TEMP/homepage" | head -c 400
       - name: Retain verified static package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
