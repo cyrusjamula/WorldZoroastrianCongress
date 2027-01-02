@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_sha:
-        description: 'Authorize this exact main SHA for one upload, even if main advances after reservation'
+        description: 'Authorize this exact SHA once. It must match main through final preflight.'
         required: true
         type: string
   pull_request:
@@ -278,7 +278,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$INPUT_AZURE_STATIC_WEB_APPS_API_TOKEN"
-          docker run --pull=never --rm --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
+          docker run --pull=missing --rm --workdir /bin/staticsites --entrypoint ./StaticSitesClient \
             --mount "type=bind,source=$PWD/site,target=/github/workspace/site,readonly" \
             -e GITHUB_WORKSPACE=/github/workspace -e GITHUB_REF -e GITHUB_SHA -e GITHUB_REPOSITORY \
             -e INPUT_ACTION=upload -e INPUT_APP_LOCATION=site -e INPUT_SKIP_APP_BUILD=true \
