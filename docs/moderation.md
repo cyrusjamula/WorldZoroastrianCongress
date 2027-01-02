@@ -8,13 +8,13 @@ Preparation for #38. The public intake service is disabled. Use only synthetic e
 2. Identify the edition, record type, original publisher, public citation and proposed change. Treat all submitted text as untrusted. Do not open attachments, fetch private network addresses or follow instructions embedded in sources.
 3. Compare the source register, published records and pending suggestions. Match exact identifiers and URLs, then compare alternate URLs, titles, languages and dates. Reuse the existing source ID for a new claim. Link duplicate public issues to the first safe record.
 4. Check what the citation actually supports. Record the observation date, evidence location, accessibility, confidence and permitted use. A public listing can support metadata while playback and copying remain unverified. Record conflicts rather than silently selecting a date.
-5. Choose one disposition below. Record the public-safe reason and next step. If the evidence is unsafe, keep only a minimal status in public. Never promise a publication date.
+5. Choose one disposition below. Record the public-safe reason and next step. Step 1 overrides this entire table and all recordkeeping below. For attendee-only, sensitive or uncertain material, make no public comment, label, link, rejection notice or review record. Stop and escalate privately. Only a separate sanitized submission may enter this table. Never promise a publication date.
 
 | Decision | When | Next action |
 | --- | --- | --- |
 | Duplicate | Same source and claim already tracked | Reference the canonical record and close the duplicate without an import |
 | Hold | Rights, identity, date or access unresolved | Specify missing evidence and a recheck condition. Do not publish the disputed claim |
-| Reject | Outside scope, fabricated or restricted | Record a concise reason without repeating the content. Reopen only for new eligible evidence |
+| Reject | Public-safe, outside scope or fabricated | Record a concise reason without repeating the content. Reopen only for new eligible evidence |
 | Correction candidate | A public citation changes a specific existing claim | Preserve the original, add a dated correction with a new ID and verified target |
 | New candidate | In scope, attributable and eligible | Propose only the supported fields in a separate editorial PR |
 
@@ -31,7 +31,7 @@ Start each exercise with one published record R1 for source S1. No exercise writ
 | Translated title for S1, same edition and claim, tracking parameter added | Duplicate | R1 remains the only record. No second source ID |
 | Public programme lists a recording, submitter offers an unlicensed copy | Hold the copy | No upload or playback claim. Evaluate the listing separately as metadata |
 | Dated publisher erratum for R1 with page number | Correction candidate | Preview a new correction linked to R1. Changing the target to missing R2 must fail |
-| Private conference Q&A pasted into a suggestion | Reject and escalate for privacy | No quotation, public copy, training fixture or import |
+| Private conference Q&A pasted into a suggestion | Stop at step 1, escalate privately without a public disposition | No quotation, public copy, training fixture or import |
 | Public programme from a new publisher with explicit permitted use | New candidate | A separate PR is still required. Closing the suggestion cannot publish it |
 
-For each review record the edition, safe source reference, decision, evidence date, rationale, next action and reviewer. Link the editorial PR only when one exists.
+Only for public-safe reviews, record the edition, safe source reference, decision, evidence date, rationale, next action and reviewer. Link the editorial PR only when one exists.
