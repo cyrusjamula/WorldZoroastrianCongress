@@ -52,7 +52,17 @@ jobs:
           dotnet publish web/Wzc.Web.csproj -c Release --no-restore -o "$RUNNER_TEMP/catalogue"
           npm ci --prefix web --ignore-scripts
           node web/render.mjs "$RUNNER_TEMP/catalogue/wwwroot" http://127.0.0.1:4173
-          node web/check.mjs "$RUNNER_TEMP/catalogue/wwwroot"
+          node web/package-site.mjs "$RUNNER_TEMP/catalogue/wwwroot" "$RUNNER_TEMP/release" "$EXPECTED_SHA"
+          node web/check.mjs "$RUNNER_TEMP/release/restored"
+      - name: Retain verified loopback package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: loopback-site
+          path: |
+            ${{ runner.temp }}/release/site.tar
+            ${{ runner.temp }}/release/manifest.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload coverage evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
